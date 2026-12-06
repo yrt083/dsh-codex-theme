@@ -1,4 +1,6 @@
-# dsh-codex-theme
+# @yrt083/dsh-codex-theme
+
+[![npm version](https://img.shields.io/npm/v/%40yrt083%2Fdsh-codex-theme?logo=npm)](https://www.npmjs.com/package/@yrt083/dsh-codex-theme)
 
 English | [中文](README.md)
 
@@ -11,7 +13,8 @@ A Codex theme appearance plugin for DeepSeek Harness (DSH) `0.2.2-rc.5`: turns t
 - **Single theme dropdown**: one dropdown that follows the active color scheme — dark mode lists the 54 dark presets, light mode the 26 light presets (each preset shows a 6-swatch color preview); the selected theme is remembered per scheme and restored automatically when you switch back; changes apply instantly.
 - **Font & size customization**: set the UI, workspace, and code fonts and sizes independently. The workspace supports UI and monospace fonts or can follow the UI font. The font dropdown only lists fonts actually installed on your machine, and "System default" leaves the native DSH look untouched.
 - **Persistence**: DSH Config Forms save all settings to the active profile's `cordis.patch.yml`, where they survive restarts.
-- **Opt out anytime**: disable or uninstall the plugin under DSH Settings → Plugin Management to return to the native DSH appearance.
+- **Built-in updates**: when installed from npm (`@yrt083/dsh-codex-theme`), new versions can be checked and installed directly inside DSH's Plugin Manager.
+- **Opt out anytime**: disable or uninstall the plugin under DSH's **Plugins** sidebar to return to the native DSH appearance.
 
 ## Screenshots
 
@@ -48,18 +51,19 @@ The plugin targets the DSH Web GUI and runs wherever DSH runs — **both macOS a
 
 > Requires Node.js ≥ 20 and DSH `0.2.2-rc.5` (the `dsh` command). This release uses the new settings API and does not automatically migrate older configuration.
 
-### Option 1: One-click install
+### Option 1: Install from npm (recommended, supports DSH built-in updates)
 
-Run this in the DSH Desktop built-in terminal (or any terminal with the DSH CLI):
+In DSH's sidebar under **Plugins → Add plugin**, enter `@yrt083/dsh-codex-theme`, or run this in the DSH Desktop built-in terminal (or any terminal with the DSH CLI):
 
 ```bash
-# install this fork straight from GitHub
-dsh plugin add github:yrt083/dsh-codex-theme
+dsh plugin add @yrt083/dsh-codex-theme
 ```
 
-> When using the standalone dsh CLI without a default profile configured, specify it explicitly: `dsh plugin --profile <profile-name> add ...`.
+> When using the standalone dsh CLI without a default profile configured, specify it explicitly: `dsh plugin --profile <profile-name> add @yrt083/dsh-codex-theme`.
 
-Restart DSH (the Desktop app or `dsh web`) for the plugin to take effect.
+Restart DSH (the Desktop app or `dsh web`) for the plugin to take effect. Installing from npm enables built-in version checks and one-click updates in DSH's Plugin Manager.
+
+> If you previously installed from `github:yrt083/dsh-codex-theme`, uninstall the old Git install first (`dsh plugin remove dsh-codex-theme` or via Plugin Manager) and reinstall `@yrt083/dsh-codex-theme` from npm. Your existing theme and font settings are preserved.
 
 ### Option 2: Build from source
 
@@ -77,13 +81,18 @@ dsh plugin add link:/absolute/path/to/dsh-codex-theme
 
 Restart DSH (the Desktop app or `dsh web`) for the plugin to take effect.
 
+### Update
+
+- **Installed from npm**: open the **Plugins** sidebar in DSH → select `@yrt083/dsh-codex-theme` → use the **Versions** section at the bottom to check and update with one click.
+- **Previously installed from GitHub**: uninstall the old `dsh-codex-theme` first (`dsh plugin remove dsh-codex-theme` or via Plugin Manager), then install `@yrt083/dsh-codex-theme` using Option 1; your existing theme and font settings are preserved.
+
 ### Uninstall
 
 ```bash
-dsh plugin remove dsh-codex-theme
+dsh plugin remove @yrt083/dsh-codex-theme
 ```
 
-You can also disable or uninstall the plugin under DSH Settings → Plugin Management.
+You can also disable or uninstall the plugin under DSH Plugin Management.
 
 ## Build
 

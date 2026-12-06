@@ -1,4 +1,6 @@
-# dsh-codex-theme
+# @yrt083/dsh-codex-theme
+
+[![npm version](https://img.shields.io/npm/v/%40yrt083%2Fdsh-codex-theme?logo=npm)](https://www.npmjs.com/package/@yrt083/dsh-codex-theme)
 
 [English](README.en.md) | 中文
 
@@ -11,7 +13,8 @@ Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex �
 - **单主题下拉框**：一个下拉框跟随当前配色显示预设列表——深色时列出深色 54 款、浅色时列出浅色 26 款（每个预设带 6 段色带预览）；选中的主题按配色分别记忆，切回该配色时自动恢复，切换即时生效。
 - **字体与字号自定义**：可分别设置 UI、工作区和代码的字体/字号。工作区可选 UI 或等宽字体，也可以「跟随 UI 字体」。字体下拉只列出本机实际安装的字体，「系统默认」即不覆盖 DSH 原生外观。
 - **持久化**：所有设置由 DSH Config Forms 保存到活动 profile 的 `cordis.patch.yml`，重启 DSH 后保持不变。
-- **可随时停用**：在 DSH 设置 → 插件管理中禁用/卸载本插件，即回到 DSH 原生外观。
+- **内置版本更新**：通过 npm（`@yrt083/dsh-codex-theme`）安装后，可直接在 DSH 侧边栏「插件」管理页检查新版本并一键更新。
+- **可随时停用**：在 DSH 侧边栏「插件」管理中禁用/卸载本插件，即回到 DSH 原生外观。
 
 ## 截图
 
@@ -48,18 +51,19 @@ Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex �
 
 > 要求 Node.js ≥ 20、DSH `0.2.2-rc.5`（`dsh` 命令可用）。本版本未兼容旧版 settings API，也不会自动迁移旧版配置。
 
-### 方式一：一键添加
+### 方式一：从 npm 一键安装（推荐，支持 DSH 内置插件管理更新）
 
-在 DSH Desktop 内置终端（或安装了 DSH CLI 的终端）中执行：
+在 DSH 侧边栏「插件 → 添加插件」中直接输入包名 `@yrt083/dsh-codex-theme` 安装，或在 DSH Desktop 内置终端 / 安装了 DSH CLI 的终端中执行：
 
 ```bash
-# 直接从 GitHub 安装本仓库修改版
-dsh plugin add github:yrt083/dsh-codex-theme
+dsh plugin add @yrt083/dsh-codex-theme
 ```
 
-> 独立使用 dsh CLI 时如未配置默认 profile，需显式指定：`dsh plugin --profile <profile-name> add ...`。
+> 独立使用 dsh CLI 时如未配置默认 profile，需显式指定：`dsh plugin --profile <profile-name> add @yrt083/dsh-codex-theme`。
 
-安装完成后重启 DSH（Desktop 应用或 `dsh web`）生效。
+安装完成后重启 DSH（Desktop 应用或 `dsh web`）生效。通过 npm 安装后，后续新版本可直接在 DSH 内置「插件」管理页检查并一键更新。
+
+> 如果此前通过 `github:yrt083/dsh-codex-theme` 安装过旧版，请先在插件管理中卸载（或执行 `dsh plugin remove dsh-codex-theme`），再按上面的 npm 包名重新安装即可切换为内置版本更新（已有主题与字体设置会保留）。
 
 ### 方式二：源码下载编译安装
 
@@ -77,13 +81,18 @@ dsh plugin add link:/absolute/path/to/dsh-codex-theme
 
 安装完成后重启 DSH（Desktop 应用或 `dsh web`）生效。
 
+### 更新
+
+- **已通过 npm 安装**：打开 DSH 侧边栏「插件」→ 点击 `@yrt083/dsh-codex-theme` → 在底部「版本」区块即可直接检查并一键更新到最新版本。
+- **此前通过 GitHub 安装**：先在插件管理中卸载旧版 `dsh-codex-theme`（或执行 `dsh plugin remove dsh-codex-theme`），再按方式一安装 `@yrt083/dsh-codex-theme`；原有主题与字体设置会自动保留。
+
 ### 卸载
 
 ```bash
-dsh plugin remove dsh-codex-theme
+dsh plugin remove @yrt083/dsh-codex-theme
 ```
 
-也可以在 DSH 设置 → 插件管理中禁用或卸载本插件。
+也可以在 DSH 插件管理中禁用或卸载本插件。
 
 ## 构建
 

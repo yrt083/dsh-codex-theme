@@ -1,7 +1,19 @@
 {
-  "name": "dsh-codex-theme",
+  "name": "@yrt083/dsh-codex-theme",
   "version": "0.4.0",
   "description": "Codex appearance presets for DSH 0.2.2-rc.5, with live profile settings, Windows/macOS font detection, and UI/workspace/code typography controls.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yrt083/dsh-codex-theme.git"
+  },
+  "homepage": "https://github.com/yrt083/dsh-codex-theme#readme",
+  "bugs": {
+    "url": "https://github.com/yrt083/dsh-codex-theme/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -11,9 +23,12 @@
   },
   "files": [
     "lib",
+    "docs",
     "dsh.plugin.json",
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "README.en.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=20",
@@ -32,6 +47,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
+    "prepack": "pnpm run build",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/verify.mjs"
   },

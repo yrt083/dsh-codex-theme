@@ -9,7 +9,9 @@
  * instance with the Host's schemastery is not required.
  */
 import { build } from "esbuild";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
 mkdirSync("lib", { recursive: true });
 
@@ -44,7 +46,7 @@ await build({
   ],
   loader: { ".css": "text" },
   banner: {
-    js: "window.__ModuleLoader__.load({ id: 'dsh-codex-theme', factory: (require) => { var module = { exports: {} }; var exports = module.exports;",
+    js: `window.__ModuleLoader__.load({ id: ${JSON.stringify(pkg.name)}, factory: (require) => { var module = { exports: {} }; var exports = module.exports;`,
   },
   footer: {
     js: "return module.exports; } });",

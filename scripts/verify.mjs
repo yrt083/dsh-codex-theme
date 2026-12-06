@@ -7,6 +7,14 @@ import { build } from 'esbuild';
 import z from '@deepseek-ai/schemastery';
 import * as host from '../lib/index.js';
 
+const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const pluginManifest = JSON.parse(fs.readFileSync(new URL('../dsh.plugin.json', import.meta.url), 'utf8'));
+const cordisPatch = fs.readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8');
+assert.equal(pluginManifest.version, pkg.version, 'dsh.plugin.json version matches package.json');
+assert.match(cordisPatch, new RegExp(`name:\\s*['"]?${pkg.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]?`),
+  'cordis.patch.yml mounts the npm package name');
+assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml', 'package.json declares dsh.bundle.patch');
+
 const fields = ['lightPreset', 'darkPreset', 'uiFont', 'uiFontSize', 'workspaceFont', 'workspaceFontSize', 'codeFont', 'codeFontSize'];
 assert.equal(host.Config.type, 'object');
 assert.deepEqual(Object.keys(host.Config.dict), fields);
@@ -122,6 +130,7 @@ const context = {
   document,
   fetch: async () => ({ ok: true, json: async () => ({ families: installedFamilies }) }),
   window: { __ModuleLoader__: { load(module) {
+    assert.equal(module.id, pkg.name, 'client ModuleLoader id matches package.json name');
     client = module.factory(id => {
       if (id === '@deepseek-ai/dsh-client-store') return { defineStore(spec) { state = spec.init(); return spec; } };
       if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx };

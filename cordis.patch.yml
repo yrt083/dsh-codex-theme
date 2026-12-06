@@ -2,4 +2,4 @@
 # The dsh.client entry is discovered from this activated loader entry.
 - insert:
     - id: dsh-codex-theme
-      name: dsh-codex-theme
+      name: '@yrt083/dsh-codex-theme'
