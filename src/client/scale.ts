@@ -1,5 +1,5 @@
 /**
- * 侧边栏/工作区列表的字号跟随缩放。
+ * 侧边栏/工作区列表的独立字体与字号缩放。
  *
  * DSH 左侧侧边栏与工作区列表的字号是硬编码 px（不消费 --dsw-font-* token），
  * 改 UI 字号不会影响它们。这里用稳定的 data-slot 锚点（slot 系统契约）+
@@ -11,6 +11,8 @@
  *
  * 类名哈希随 DSH 版本可能变化；失效时仅影响缩放，不影响主题本身。
  */
+
+import { resolveWorkspaceFontStack } from "./fonts.js";
 
 interface ScaleRule {
   cls: string;
@@ -49,10 +51,16 @@ const RULES: readonly ScaleRule[] = [
 ];
 
 const SCALE_CSS_ID = "dsh-codex-theme/scale";
+const SIDEBAR = '[data-slot="sidebar"]';
 
 /** 组装缩放样式表（wsDelta = workspaceFontSize - 14）。 */
-export function buildScaleCss(wsDelta: number): string {
+export function buildScaleCss(wsDelta: number, workspaceFont = "system"): string {
   const lines: string[] = [];
+  const stack = resolveWorkspaceFontStack(workspaceFont);
+  const family = stack === undefined ? undefined : `font-family:${stack}!important`;
+  if (family !== undefined) {
+    lines.push(`${SIDEBAR},${SIDEBAR} button,${SIDEBAR} input,${SIDEBAR} select,${SIDEBAR} textarea{${family}}`);
+  }
   for (const rule of RULES) {
     const fontSize = Math.max(9, rule.size + wsDelta);
     const declarations = [
@@ -64,7 +72,8 @@ export function buildScaleCss(wsDelta: number): string {
       const lineHeight = Math.max(12, fontSize + 2, rule.lh + wsDelta);
       declarations.push(`line-height:${lineHeight}px!important`);
     }
-    const selector = rule.portal ? rule.cls : `[data-slot="sidebar"] ${rule.cls}`;
+    if (family !== undefined) declarations.push(family);
+    const selector = rule.portal ? rule.cls : `${SIDEBAR} ${rule.cls}`;
     lines.push(`${selector}{${declarations.join(";")}}`);
   }
   // 聊天区字重：新版聊天容器（用户气泡/助手正文/输入框）不写 font-weight，
@@ -76,11 +85,11 @@ export function buildScaleCss(wsDelta: number): string {
   return lines.join("\n");
 }
 
-/** 注入/更新缩放样式表（单 style 标签，随 delta 重建）。 */
-export function installScaleStyles(wsDelta: number): void {
+/** 注入/更新缩放样式表（单 style 标签，随 delta 与字体重建）。 */
+export function installScaleStyles(wsDelta: number, workspaceFont = "system"): void {
   if (typeof document === "undefined") return;
   const existing = document.querySelector(`style[data-plugin-css="${SCALE_CSS_ID}"]`);
-  const css = buildScaleCss(wsDelta);
+  const css = buildScaleCss(wsDelta, workspaceFont);
   if (existing !== null) {
     existing.textContent = css;
     return;

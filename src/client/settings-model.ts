@@ -25,6 +25,7 @@ export function sanitizeSettings(section: unknown): CodexSettings {
     darkPreset: clampInt(record.darkPreset, 0, DARK_PRESETS.length - 1, DEFAULT_SETTINGS.darkPreset),
     uiFont: sanitizeFontId(record.uiFont, DEFAULT_SETTINGS.uiFont),
     uiFontSize: clampInt(record.uiFontSize, 9, 32, DEFAULT_SETTINGS.uiFontSize),
+    workspaceFont: sanitizeFontId(record.workspaceFont, DEFAULT_SETTINGS.workspaceFont),
     workspaceFontSize: clampInt(record.workspaceFontSize, 9, 32, DEFAULT_SETTINGS.workspaceFontSize),
     codeFont: sanitizeFontId(record.codeFont, DEFAULT_SETTINGS.codeFont),
     codeFontSize: clampInt(record.codeFontSize, 9, 32, DEFAULT_SETTINGS.codeFontSize),

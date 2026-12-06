@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 import z from '@deepseek-ai/schemastery';
 import * as host from '../lib/index.js';
 
-const fields = ['lightPreset', 'darkPreset', 'uiFont', 'uiFontSize', 'workspaceFontSize', 'codeFont', 'codeFontSize'];
+const fields = ['lightPreset', 'darkPreset', 'uiFont', 'uiFontSize', 'workspaceFont', 'workspaceFontSize', 'codeFont', 'codeFontSize'];
 assert.equal(host.Config.type, 'object');
 assert.deepEqual(Object.keys(host.Config.dict), fields);
 // Exercise the Host's structural projection with the separately bundled schema.
@@ -16,6 +16,7 @@ for (const field of fields) assert.equal(projected.dict[field].meta.volatile, tr
 const validated = host.Config['~standard'].validate({});
 assert.equal(validated.issues, undefined);
 assert.equal(validated.value.uiFont.get(), 'system');
+assert.equal(validated.value.workspaceFont.get(), 'system');
 assert.equal(validated.value.codeFontSize.get(), 13);
 
 let route;
@@ -61,12 +62,15 @@ let tokens;
 let layer = 0;
 const writes = [];
 const disposers = [];
-let snapshot = { status: 'ready', writable: true, revision: 1, value: defaults };
+const previousProfile = { ...defaults };
+delete previousProfile.workspaceFont;
+let snapshot = { status: 'ready', writable: true, revision: 1, value: previousProfile };
 let accept = true;
 let reject = false;
 let hookCursor = 0;
 const hookState = [];
 const hookEffects = new Set();
+let installedFamilies = [];
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const settle = () => reject ? Promise.reject(new Error('offline')) : Promise.resolve(accept);
 const jsx = (type, props) => ({ type, props });
@@ -116,7 +120,7 @@ const document = {
 const context = {
   console,
   document,
-  fetch: async () => ({ ok: true, json: async () => ({ families: [] }) }),
+  fetch: async () => ({ ok: true, json: async () => ({ families: installedFamilies }) }),
   window: { __ModuleLoader__: { load(module) {
     client = module.factory(id => {
       if (id === '@deepseek-ai/dsh-client-store') return { defineStore(spec) { state = spec.init(); return spec; } };
@@ -174,6 +178,9 @@ const actions = section.inject({
   syncSettings(value) { state.settings = value; },
   syncTheme(scheme, preference) { Object.assign(state, { scheme, preference }); },
 });
+const scaleStyle = document.querySelector('style[data-plugin-css="dsh-codex-theme/scale"]');
+assert.equal(state.settings.workspaceFont, 'system', 'older profiles follow the UI font');
+assert.doesNotMatch(scaleStyle.textContent, /font-family:/);
 actions.setFont('uiFont', 'Segoe UI');
 actions.setFont('codeFont', 'Consolas');
 actions.setFont('codeFontSize', 17);
@@ -181,6 +188,19 @@ assert.equal(tokens['--dsh-code-font-size'].dark, '17px');
 assert.match(tokens['--dsw-font-family'].dark, /Segoe UI/);
 assert.match(tokens['--ds-font-family-code'].dark, /Consolas/);
 assertDshFamilies('custom fonts');
+const beforeWorkspaceFont = tokens;
+const defaultScaleCss = scaleStyle.textContent;
+actions.setFont('workspaceFont', 'SF Mono');
+assert.equal(state.settings.workspaceFont, 'SF Mono');
+assert.deepEqual(writes.at(-1), { field: 'workspaceFont', value: 'SF Mono' });
+assert.match(scaleStyle.textContent, /font-family:"SF Mono",[^}]*"Microsoft YaHei", monospace!important/);
+assert.deepEqual(tokens, beforeWorkspaceFont, 'workspace font preserves typography tokens');
+assertDshFamilies('custom workspace font');
+actions.setFont('workspaceFont', 'system');
+assert.deepEqual(writes.at(-1), { field: 'workspaceFont', value: 'system' });
+assert.equal(scaleStyle.textContent, defaultScaleCss, 'follow UI removes the workspace font-family override');
+assert.deepEqual(tokens, beforeWorkspaceFont);
+assertDshFamilies('workspace font follows UI');
 actions.setFont('uiFont', 'system');
 actions.setFont('codeFont', 'system');
 assertDshFamilies('custom -> system');
@@ -188,11 +208,24 @@ assert.equal(bodyStyle.has('--dsw-font-family'), false);
 assert.equal(bodyStyle.has('--ds-font-family-code'), false);
 actions.setFont('uiFont', 'Segoe UI');
 actions.setFont('codeFont', 'Consolas');
+actions.setFont('workspaceFont', 'SF Mono');
+actions.setFont('uiFontSize', 20);
+actions.setFont('workspaceFontSize', 18);
+actions.setThemePreset('light', 1);
+actions.setThemePreset('dark', 1);
+for (const field of fields) assert.notEqual(state.settings[field], defaults[field], `${field} is customized before reset`);
 const beforeReset = writes.length;
 actions.resetTheme();
 assert.equal(writes.length, beforeReset + 1, 'reset sends exactly one write');
-assert.equal(writes.at(-1).ops.length, 7);
+assert.equal(writes.at(-1).ops.length, 8);
 assert.deepEqual(Array.from(writes.at(-1).ops, op => op.path[0]), fields);
+for (const op of writes.at(-1).ops) {
+  assert.equal(op.op, 'set');
+  assert.equal(op.path.length, 1);
+  assert.equal(op.value, defaults[op.path[0]]);
+}
+assert.deepEqual({ ...state.settings }, defaults, 'reset restores all eight settings');
+assert.equal(scaleStyle.textContent, defaultScaleCss);
 assert.equal(tokens['--ds-font-family-code'], undefined, 'system font releases plugin code family');
 assertDshFamilies('custom -> resetTheme');
 await flush();
@@ -208,30 +241,63 @@ snapshot = { ...snapshot, writable: false };
 const beforeReadonly = writes.length;
 actions.setFont('uiFontSize', 22);
 assert.equal(writes.length, beforeReadonly, 'read-only form sends no write');
-snapshot = { ...snapshot, writable: true, value: { ...defaults, uiFontSize: 19 } };
+snapshot = { ...snapshot, writable: true, value: { ...defaults, uiFontSize: 19, workspaceFont: 'JetBrains Mono' } };
 subscriber();
 assert.equal(tokens['--dsh-content-font-size'].dark, '19px');
+assert.match(scaleStyle.textContent, /font-family:"JetBrains Mono"/);
+snapshot = { ...snapshot, value: { ...snapshot.value, workspaceFont: 'Unknown font' } };
+subscriber();
+assert.equal(state.settings.workspaceFont, 'system');
+assert.doesNotMatch(scaleStyle.textContent, /font-family:/);
 
 // Render the panel with a tiny hooks adapter, then accept an empty font response.
 const renderPanel = () => {
   hookCursor = 0;
-  return component({ t: key => key, useStore: selector => selector(state), ...actions });
+  return component({ t: key => key === 'font.unavailable' ? '{font} (unavailable)' : key,
+    useStore: selector => selector(state), ...actions });
 };
 renderPanel();
 await flush();
 const tree = renderPanel();
 const rows = [];
+const fontRowIds = ['codex-ui-font', 'codex-workspace-font', 'codex-code-font'];
 function walk(node) {
   if (!node || typeof node !== 'object') return;
-  if (node.props?.id === 'codex-ui-font' || node.props?.id === 'codex-code-font') rows.push(node);
+  if (fontRowIds.includes(node.props?.id)) rows.push(node);
   const children = node.props?.children;
   for (const child of Array.isArray(children) ? children.flat() : [children]) walk(child);
 }
 walk(tree);
-assert.equal(rows.length, 2);
+assert.deepEqual(rows.map(row => row.props.id), fontRowIds);
 for (const row of rows) assert.ok(row.props.options.length > 2, 'empty font response shows all candidates');
+const workspaceRow = rows[1];
+assert.equal(workspaceRow.props.label, 'font.workspaceFamily');
+assert.equal(workspaceRow.props.options[0].id, 'system');
+assert.equal(workspaceRow.props.options[0].label, 'font.followUi');
+const workspaceOptionIds = Array.from(workspaceRow.props.options, option => option.id);
+assert.deepEqual(workspaceOptionIds.slice(1), [...rows[0].props.options.slice(1), ...rows[2].props.options.slice(1)].map(option => option.id));
+assert.equal(new Set(workspaceOptionIds).size, workspaceOptionIds.length);
+
+// Remount with a non-empty installed-font response and a synced font missing locally.
+installedFamilies = ['Segoe UI', 'Cascadia Mono'];
+snapshot = { ...snapshot, value: { ...snapshot.value, workspaceFont: 'SF Mono' } };
+subscriber();
+hookState.length = 0;
+hookEffects.clear();
+renderPanel();
+await flush();
+rows.length = 0;
+walk(renderPanel());
+assert.deepEqual(rows.map(row => row.props.id), fontRowIds);
+assert.equal(rows[1].props.value, 'SF Mono');
+assert.deepEqual(Array.from(rows[1].props.options, option => option.id), ['system', 'Segoe UI', 'Cascadia Mono', 'SF Mono']);
+assert.equal(rows[1].props.options.at(-1).label, 'SF Mono (unavailable)');
+assert.deepEqual(Array.from(rows[0].props.options, option => option.id), ['system', 'Segoe UI']);
+assert.deepEqual(Array.from(rows[2].props.options, option => option.id), ['system', 'Cascadia Mono']);
 accept = true;
 reject = false;
+rows[1].props.onChange('Cascadia Mono');
+assert.deepEqual(writes.at(-1), { field: 'workspaceFont', value: 'Cascadia Mono' });
 actions.setFont('uiFont', 'Segoe UI');
 actions.setFont('codeFont', 'Consolas');
 for (const dispose of disposers.reverse()) dispose?.();
@@ -244,10 +310,38 @@ console.log('Client configForms, atomic reset, rollback, font fallback and zero-
 console.log('ThemePresenter write-then-remove: custom -> system / reset / dispose preserves DSH fonts: PASS');
 
 const pure = await build({
-  stdin: { contents: 'export { buildScaleCss } from "./src/client/scale.ts";', resolveDir: process.cwd() },
+  stdin: { contents: `export { buildScaleCss } from "./src/client/scale.ts";
+    export { sanitizeSettings } from "./src/client/settings-model.ts";
+    export { WORKSPACE_FONT_CANDIDATES } from "./src/defaults.ts";`, resolveDir: process.cwd() },
   bundle: true, write: false, format: 'esm', platform: 'node',
 });
-const { buildScaleCss } = await import(`data:text/javascript;base64,${Buffer.from(pure.outputFiles[0].text).toString('base64')}`);
+const { buildScaleCss, sanitizeSettings, WORKSPACE_FONT_CANDIDATES } = await import(`data:text/javascript;base64,${Buffer.from(pure.outputFiles[0].text).toString('base64')}`);
+for (const workspaceFont of [undefined, null, 42, false, {}, ['SF Mono'], '', 'Unknown font', 'Foo; color: red']) {
+  assert.equal(sanitizeSettings({ workspaceFont }).workspaceFont, 'system');
+}
+for (const workspaceFont of ['system', ...WORKSPACE_FONT_CANDIDATES]) {
+  assert.equal(sanitizeSettings({ workspaceFont }).workspaceFont, workspaceFont);
+}
+console.log('Workspace font sanitizer and candidate allowlist: PASS');
+const systemScaleCss = buildScaleCss(0, 'system');
+assert.doesNotMatch(systemScaleCss, /font-family:/);
+const monoScaleCss = buildScaleCss(0, 'SF Mono');
+const monoFamily = 'font-family:"SF Mono", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace!important';
+const [sidebarRule, ...scaleRules] = monoScaleCss.split('\n');
+assert.equal(sidebarRule, `[data-slot="sidebar"],[data-slot="sidebar"] button,[data-slot="sidebar"] input,[data-slot="sidebar"] select,[data-slot="sidebar"] textarea{${monoFamily}}`);
+for (const selector of ['[data-slot="sidebar"] .wnFoaW_title', '.wnFoaW_hoverTitle', '.GAkraW_renameInput', '.GAkraW_deleteStatus']) {
+  const rule = scaleRules.find(line => line.startsWith(`${selector}{`));
+  assert.ok(rule?.endsWith(`;${monoFamily}}`), `${selector} uses the workspace font with CJK fallback`);
+}
+for (const rule of scaleRules.slice(0, -1)) assert.ok(rule.endsWith(`;${monoFamily}}`));
+assert.equal(scaleRules.map(line => line.replace(`;${monoFamily}`, '')).join('\n'), systemScaleCss,
+  'workspace font preserves scale and weight declarations');
+for (const delta of [-5, 2, 18]) {
+  const monoRules = buildScaleCss(delta, 'SF Mono').split('\n').slice(1);
+  assert.equal(monoRules.map(line => line.replace(`;${monoFamily}`, '')).join('\n'), buildScaleCss(delta, 'system'),
+    `workspace font preserves scale and weight at delta ${delta}`);
+}
+assert.match(buildScaleCss(1, 'Segoe UI'), /font-family:"Segoe UI"/);
 const css = buildScaleCss(2);
 assert.match(css, /\.wnFoaW_time\{font-size:12px!important;[^}]*line-height:18px!important/);
 assert.match(css, /data-message-bubble/);

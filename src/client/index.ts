@@ -37,6 +37,8 @@ const zh = {
   "appearance.system": "跟随系统",
   "font.uiFamily": "UI 字体",
   "font.uiSize": "UI 字号",
+  "font.workspaceFamily": "工作区字体",
+  "font.followUi": "跟随 UI 字体",
   "font.workspaceSize": "工作区字号",
   "font.codeFamily": "代码字体",
   "font.codeSize": "代码字号",
@@ -58,6 +60,8 @@ const en = {
   "appearance.system": "Follow system",
   "font.uiFamily": "Interface font",
   "font.uiSize": "Interface size",
+  "font.workspaceFamily": "Workspace font",
+  "font.followUi": "Follow UI font",
   "font.workspaceSize": "Workspace size",
   "font.codeFamily": "Code font",
   "font.codeSize": "Code size",
@@ -130,8 +134,8 @@ export function apply(ctx: ThemeContext): void {
     // Replacing the same source invalidates its old disposer. ui-layout alone
     // projects the merged snapshot to the DOM, including on plugin unload.
     release = ctx.theme.overrideTokens(OVERRIDE_SOURCE, composeOverrides(settings));
-    // 侧边栏/工作区列表的硬编码字号跟随 workspaceFontSize 缩放
-    installScaleStyles(settings.workspaceFontSize - 14);
+    // 侧边栏/工作区列表使用独立字体与字号
+    installScaleStyles(settings.workspaceFontSize - 14, settings.workspaceFont);
   };
   const snapshotOf = (value: CodexSettings) => JSON.stringify(value);
   /** 当前生效配色（跟随系统时按系统解析）。 */
@@ -206,7 +210,7 @@ export function apply(ctx: ThemeContext): void {
     persist(() => form.set(field, index));
   };
 
-  const setFont = (field: "uiFont" | "uiFontSize" | "workspaceFontSize" | "codeFont" | "codeFontSize", value: string | number) => {
+  const setFont = (field: "uiFont" | "uiFontSize" | "workspaceFont" | "workspaceFontSize" | "codeFont" | "codeFontSize", value: string | number) => {
     settings = { ...settings, [field]: value };
     syncStore();
     reapply();

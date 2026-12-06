@@ -9,7 +9,7 @@ A Codex theme appearance plugin for DeepSeek Harness (DSH) `0.2.2-rc.5`: turns t
 - **80 theme presets**: 26 light + 54 dark, Codex colors by default (light accent `#339CFF` / dark accent `#0169CC`).
 - **Three-way appearance switch**: switch Light / Dark / Follow system right inside the panel (synced with the appearance setting under Settings → General) — no need to leave the plugin.
 - **Single theme dropdown**: one dropdown that follows the active color scheme — dark mode lists the 54 dark presets, light mode the 26 light presets (each preset shows a 6-swatch color preview); the selected theme is remembered per scheme and restored automatically when you switch back; changes apply instantly.
-- **Font & size customization**: set the UI font/size and code font/size independently; the font dropdown only lists fonts actually installed on your machine, and "System default" leaves the native DSH look untouched.
+- **Font & size customization**: set the UI, workspace, and code fonts and sizes independently. The workspace supports UI and monospace fonts or can follow the UI font. The font dropdown only lists fonts actually installed on your machine, and "System default" leaves the native DSH look untouched.
 - **Persistence**: DSH Config Forms save all settings to the active profile's `cordis.patch.yml`, where they survive restarts.
 - **Opt out anytime**: disable or uninstall the plugin under DSH Settings → Plugin Management to return to the native DSH appearance.
 
@@ -28,7 +28,7 @@ A Codex theme appearance plugin for DeepSeek Harness (DSH) `0.2.2-rc.5`: turns t
 This is a DSH two-half plugin (host + client):
 
 - **Host half** (`lib/index.js`):
-  1. Exports Host `Config` with seven `.volatile()` fields; DSH exposes the entry id `dsh-codex-theme` as the settings namespace and persists edits in the active profile's `cordis.patch.yml`. The generic settings page is hidden in favor of the custom panel;
+  1. Exports Host `Config` with eight `.volatile()` fields; DSH exposes the entry id `dsh-codex-theme` as the settings namespace and persists edits in the active profile's `cordis.patch.yml`. The generic settings page is hidden in favor of the custom panel;
   2. Registers an installed-font enumeration route (`/api/dsh-codex-theme/fonts`) that the appearance panel uses to filter the font dropdown to fonts actually installed on the machine.
 - **Client half** (`lib/client.js`): injects the "Codex Theme" panel into the settings page and maps the selected preset onto DSH's `--dsw-*` theme tokens via `theme.overrideTokens`:
   - `surface` → background surface tokens, `ink` → text tokens, `accent` → brand/button/highlight tokens, `contrast` → tiered derivation of secondary text and borders, diff and skill colors → the matching semantic state tokens;

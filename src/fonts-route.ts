@@ -11,7 +11,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { ServerResponse } from "node:http";
-import { CODE_FONT_CANDIDATES, UI_FONT_CANDIDATES } from "./defaults.js";
+import { WORKSPACE_FONT_CANDIDATES } from "./defaults.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -77,7 +77,7 @@ export async function enumerateInstalledFonts(): Promise<string[]> {
         } catch { /* One registry hive may be unavailable; use the other. */ }
       }
       const normalized = entries.map((entry) => entry.replace(/[\s_-]+/g, "").toLowerCase());
-      for (const candidate of [...UI_FONT_CANDIDATES, ...CODE_FONT_CANDIDATES]) {
+      for (const candidate of WORKSPACE_FONT_CANDIDATES) {
         const matcher = MATCHERS[candidate];
         const familyKey = candidate.replace(/[\s_-]+/g, "").toLowerCase();
         if (normalized.some((entry) => entry.includes(familyKey)) || matcher !== undefined && normalized.some((entry) => matcher.test(entry))) {
@@ -98,7 +98,7 @@ export async function enumerateInstalledFonts(): Promise<string[]> {
           if (typeof typeface._name === "string") faces.add(typeface._name);
         }
       }
-      for (const candidate of [...UI_FONT_CANDIDATES, ...CODE_FONT_CANDIDATES]) {
+      for (const candidate of WORKSPACE_FONT_CANDIDATES) {
         const matcher = MATCHERS[candidate];
         if (matcher !== undefined && [...faces].some((name) => matcher.test(name))) available.push(candidate);
       }

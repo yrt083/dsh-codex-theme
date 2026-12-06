@@ -40,6 +40,8 @@ export interface CodexSettings {
   uiFont: string;
   /** UI 基准字号（DSH 原生基准 16） */
   uiFontSize: number;
+  /** 工作区/侧边栏字体族名（system = 跟随 UI 字体） */
+  workspaceFont: string;
   /** 工作区/侧边栏基准字号（DSH 原生基准 14，独立于 UI 字号） */
   workspaceFontSize: number;
   /** 代码字体族名（system = 不覆盖） */
@@ -75,6 +77,7 @@ export const DEFAULT_SETTINGS: Readonly<CodexSettings> = Object.freeze({
   darkPreset: 0,
   uiFont: "system",
   uiFontSize: 16,
+  workspaceFont: "system",
   workspaceFontSize: 14,
   codeFont: "system",
   codeFontSize: 13,
@@ -116,8 +119,11 @@ export const CODE_FONT_CANDIDATES = [
   "Andale Mono",
 ] as const;
 
+/** 工作区字体候选（UI 与代码字体的并集）。 */
+export const WORKSPACE_FONT_CANDIDATES = [...new Set([...UI_FONT_CANDIDATES, ...CODE_FONT_CANDIDATES])];
+
 /** 设置节校验允许的全部字体 id（候选并集 + system）。 */
-export const FONT_IDS = ["system", ...UI_FONT_CANDIDATES, ...CODE_FONT_CANDIDATES] as const;
+export const FONT_IDS = ["system", ...WORKSPACE_FONT_CANDIDATES] as const;
 
 export const SETTINGS_NAMESPACE = "dsh-codex-theme";
 export const OVERRIDE_SOURCE = "dsh-codex-theme";

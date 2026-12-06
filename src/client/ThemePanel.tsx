@@ -5,7 +5,7 @@
  * 用户不再编辑颜色，只能选择主题预设与调整字体样式。
  */
 import { useMemo, useEffect, useState } from "react";
-import { CODE_FONT_CANDIDATES, UI_FONT_CANDIDATES, type ModeKnobs } from "../defaults.js";
+import { CODE_FONT_CANDIDATES, UI_FONT_CANDIDATES, WORKSPACE_FONT_CANDIDATES, type ModeKnobs } from "../defaults.js";
 import { DARK_PRESETS, LIGHT_PRESETS } from "./presets.js";
 import type { ColorScheme, ThemePreference } from "./store.js";
 import panelCss from "./panel.css";
@@ -36,7 +36,7 @@ export interface PanelProps {
   useStore: <T>(selector: (state: { settings: unknown; scheme: string; preference: string }) => T) => T;
   setThemePreset: (mode: "light" | "dark", index: number) => void;
   setAppearance: (preference: ThemePreference) => void;
-  setFont: (field: "uiFont" | "uiFontSize" | "workspaceFontSize" | "codeFont" | "codeFontSize", value: string | number) => void;
+  setFont: (field: "uiFont" | "uiFontSize" | "workspaceFont" | "workspaceFontSize" | "codeFont" | "codeFontSize", value: string | number) => void;
   resetTheme: () => void;
 }
 
@@ -45,6 +45,7 @@ interface SettingsView {
   darkPreset: number;
   uiFont: string;
   uiFontSize: number;
+  workspaceFont: string;
   workspaceFontSize: number;
   codeFont: string;
   codeFontSize: number;
@@ -55,7 +56,7 @@ function useInstalledFonts(): string[] | null {
   const [installed, setInstalled] = useState<string[] | null>(null);
   useEffect(() => {
     let alive = true;
-    const all = [...UI_FONT_CANDIDATES, ...CODE_FONT_CANDIDATES] as string[];
+    const all = [...WORKSPACE_FONT_CANDIDATES];
     fetch(FONTS_ROUTE)
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
       .then((data: unknown) => {
@@ -225,6 +226,11 @@ export function ThemePanel({ t, useStore, setThemePreset, setAppearance, setFont
       installedFonts === null ? [...UI_FONT_CANDIDATES] : UI_FONT_CANDIDATES.filter((family) => installedFonts.includes(family));
     return [{ id: "system", label: t("font.system") }, ...visible.map((family) => ({ id: family, label: family }))];
   }, [installedFonts, t]);
+  const workspaceFontOptions = useMemo(() => {
+    const visible =
+      installedFonts === null ? [...WORKSPACE_FONT_CANDIDATES] : WORKSPACE_FONT_CANDIDATES.filter((family) => installedFonts.includes(family));
+    return [{ id: "system", label: t("font.followUi") }, ...visible.map((family) => ({ id: family, label: family }))];
+  }, [installedFonts, t]);
   const codeFontOptions = useMemo(() => {
     const visible =
       installedFonts === null ? [...CODE_FONT_CANDIDATES] : CODE_FONT_CANDIDATES.filter((family) => installedFonts.includes(family));
@@ -283,6 +289,7 @@ export function ThemePanel({ t, useStore, setThemePreset, setAppearance, setFont
       <div className="codex-card">
         <SelectRow id="codex-ui-font" label={t("font.uiFamily")} value={settings.uiFont} options={withCurrent(uiFontOptions, settings.uiFont)} onChange={(v) => setFont("uiFont", v)} />
         <NumberRow id="codex-ui-font-size" label={t("font.uiSize")} value={settings.uiFontSize} min={9} max={32} unit="px" onChange={(v) => setFont("uiFontSize", v)} />
+        <SelectRow id="codex-workspace-font" label={t("font.workspaceFamily")} value={settings.workspaceFont} options={withCurrent(workspaceFontOptions, settings.workspaceFont)} onChange={(v) => setFont("workspaceFont", v)} />
         <NumberRow id="codex-workspace-font-size" label={t("font.workspaceSize")} value={settings.workspaceFontSize} min={9} max={32} unit="px" onChange={(v) => setFont("workspaceFontSize", v)} />
         <SelectRow id="codex-code-font" label={t("font.codeFamily")} value={settings.codeFont} options={withCurrent(codeFontOptions, settings.codeFont)} onChange={(v) => setFont("codeFont", v)} />
         <NumberRow id="codex-code-font-size" label={t("font.codeSize")} value={settings.codeFontSize} min={9} max={32} unit="px" onChange={(v) => setFont("codeFontSize", v)} />

@@ -56,6 +56,19 @@ const CODE_FONT_STACKS: Record<string, string> = {
   "Andale Mono": `"Andale Mono", ${MONO_FALLBACK}`,
 };
 
+/** 工作区等宽字体优先使用中文无衬线回退，避免 Windows 回落到宋体。 */
+export function resolveWorkspaceFontStack(font: string): string | undefined {
+  if (font === "system") return undefined;
+  if (Object.hasOwn(UI_FONT_STACKS, font)) return UI_FONT_STACKS[font];
+
+  const escaped = font.replace(/["\\\x00-\x1f\x7f]/g, (char) => `\\${char.charCodeAt(0).toString(16)} `);
+  const family = `"${escaped}"`;
+  if (Object.hasOwn(CODE_FONT_STACKS, font)) {
+    return `${family}, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace`;
+  }
+  return `${family}, ${SANS_FALLBACK}`;
+}
+
 function scaled(value: number, delta: number): number {
   return Math.max(9, value + delta);
 }
