@@ -53,11 +53,8 @@ The plugin targets the DSH Web GUI and runs wherever DSH runs — **both macOS a
 Run this in the DSH Desktop built-in terminal (or any terminal with the DSH CLI):
 
 ```bash
-# once published to the npm registry
-dsh plugin add dsh-codex-theme
-
-# or install straight from GitHub (no npm publish needed)
-dsh plugin add github:Lxd-Ashe/dsh-codex-theme
+# install this fork straight from GitHub
+dsh plugin add github:yrt083/dsh-codex-theme
 ```
 
 > When using the standalone dsh CLI without a default profile configured, specify it explicitly: `dsh plugin --profile <profile-name> add ...`.
@@ -67,7 +64,7 @@ Restart DSH (the Desktop app or `dsh web`) for the plugin to take effect.
 ### Option 2: Build from source
 
 ```bash
-git clone https://github.com/Lxd-Ashe/dsh-codex-theme.git
+git clone https://github.com/yrt083/dsh-codex-theme.git
 cd dsh-codex-theme
 pnpm install
 pnpm run build          # produces lib/index.js (host) and lib/client.js (client bundle)

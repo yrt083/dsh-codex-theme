@@ -53,11 +53,8 @@ Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex �
 在 DSH Desktop 内置终端（或安装了 DSH CLI 的终端）中执行：
 
 ```bash
-# 已发布到 npm registry 时
-dsh plugin add dsh-codex-theme
-
-# 直接从 GitHub 安装（无需发布到 npm）
-dsh plugin add github:Lxd-Ashe/dsh-codex-theme
+# 直接从 GitHub 安装本仓库修改版
+dsh plugin add github:yrt083/dsh-codex-theme
 ```
 
 > 独立使用 dsh CLI 时如未配置默认 profile，需显式指定：`dsh plugin --profile <profile-name> add ...`。
@@ -67,7 +64,7 @@ dsh plugin add github:Lxd-Ashe/dsh-codex-theme
 ### 方式二：源码下载编译安装
 
 ```bash
-git clone https://github.com/Lxd-Ashe/dsh-codex-theme.git
+git clone https://github.com/yrt083/dsh-codex-theme.git
 cd dsh-codex-theme
 pnpm install
 pnpm run build          # 产出 lib/index.js（host）与 lib/client.js（client bundle）
