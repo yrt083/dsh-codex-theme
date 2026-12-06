@@ -4,7 +4,7 @@
   "description": "Codex appearance presets for DSH 0.2.2-rc.5, with live profile settings, Windows/macOS font detection, and UI/workspace/code typography controls.",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yrt083/dsh-codex-theme.git"
+    "url": "git+https://github.com/yrt083/dsh-codex-theme.git"
   },
   "homepage": "https://github.com/yrt083/dsh-codex-theme#readme",
   "bugs": {
