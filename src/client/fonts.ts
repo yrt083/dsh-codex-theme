@@ -3,6 +3,7 @@
  *
  * - 字体族：设置值是真实字体族名（或 `system`），仅在非 system 时覆盖
  *   `--dsw-font-family` / `--ds-font-family-code` / `--dsw-font-mono`；
+ *   DSH owns `--dsh-font-family-*`, so leave those Host preference variables alone.
  *   栈以所选字体开头，后接中文/等宽回退链。
  * - 字号：按与 DSH 原生基准的差值（ui 基准 16px、代码基准 13px）整体平移
  *   全部 `--dsw-font-*` 阶梯 token，delta 为 0 时输出即为原生值。
@@ -19,6 +20,9 @@ const SANS_FALLBACK = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragi
 
 /** UI 字体栈（候选族名 → 完整 stack）。 */
 const UI_FONT_STACKS: Record<string, string> = {
+  "Segoe UI": `"Segoe UI", ${SANS_FALLBACK}`,
+  "Microsoft YaHei": `"Microsoft YaHei", ${SANS_FALLBACK}`,
+  "Microsoft YaHei UI": `"Microsoft YaHei UI", ${SANS_FALLBACK}`,
   "PingFang SC": '"PingFang SC", "Hiragino Sans GB", -apple-system, "Microsoft YaHei", Arial, sans-serif',
   "Hiragino Sans GB": '"Hiragino Sans GB", "PingFang SC", -apple-system, "Microsoft YaHei", Arial, sans-serif',
   "Helvetica Neue": '"Helvetica Neue", Helvetica, Arial, -apple-system, "PingFang SC", sans-serif',
@@ -45,6 +49,8 @@ const CODE_FONT_STACKS: Record<string, string> = {
   "JetBrains Mono": `"JetBrains Mono", ${MONO_FALLBACK}`,
   "Fira Code": `"Fira Code", ${MONO_FALLBACK}`,
   "Cascadia Code": `"Cascadia Code", ${MONO_FALLBACK}`,
+  "Cascadia Mono": `"Cascadia Mono", ${MONO_FALLBACK}`,
+  Consolas: `Consolas, ${MONO_FALLBACK}`,
   "Courier New": `"Courier New", "PT Mono", monospace`,
   "PT Mono": `"PT Mono", "Courier New", monospace`,
   "Andale Mono": `"Andale Mono", ${MONO_FALLBACK}`,
@@ -151,6 +157,7 @@ export function buildTypographyOverrides(
   // 新版 DSH 的聊天内容字号（消息正文/用户气泡/输入框）由 --dsh-content-font-size
   // 变量驱动：接管为 UI 字号，与 markdown-base 覆盖保持一致。
   pairs["--dsh-content-font-size"] = same(`${settings.uiFontSize}px`);
+  pairs["--dsh-code-font-size"] = same(`${settings.codeFontSize}px`);
   if (settings.uiFont !== "system") {
     const stack = UI_FONT_STACKS[settings.uiFont] ?? `"${settings.uiFont}", ${SANS_FALLBACK}`;
     pairs["--dsw-font-family"] = same(stack);

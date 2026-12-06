@@ -12,11 +12,11 @@ import panelCss from "./panel.css";
 
 const PANEL_CSS_ID = "dsh-codex-theme/panel";
 
-/** host 的字体枚举路由（system_profiler 结果，见 src/fonts-route.ts）。 */
+/** host 的字体枚举路由（Windows Registry / macOS system_profiler）。 */
 const FONTS_ROUTE = "/api/dsh-codex-theme/fonts";
 
 /** 把面板样式注入为单个 style 标签（单文件 bundle 约束：不产出独立 css 文件）。 */
-function installPanelStyles(): void {
+export function installPanelStyles(): void {
   if (typeof document === "undefined") return;
   if (document.querySelector(`style[data-plugin-css="${PANEL_CSS_ID}"]`) !== null) return;
   const tag = document.createElement("style");
@@ -26,7 +26,10 @@ function installPanelStyles(): void {
   document.head.appendChild(tag);
 }
 
-installPanelStyles();
+export function removePanelStyles(): void {
+  if (typeof document === "undefined") return;
+  document.querySelector(`style[data-plugin-css="${PANEL_CSS_ID}"]`)?.remove();
+}
 
 export interface PanelProps {
   t: (key: string) => string;
@@ -57,7 +60,8 @@ function useInstalledFonts(): string[] | null {
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
       .then((data: unknown) => {
         const families = (data as { families?: unknown })?.families;
-        if (alive) setInstalled(Array.isArray(families) ? families.filter((f): f is string => typeof f === "string") : all);
+        const found = Array.isArray(families) ? families.filter((f): f is string => typeof f === "string") : [];
+        if (alive) setInstalled(found.length > 0 ? found : all);
       })
       .catch(() => {
         if (alive) setInstalled(all);

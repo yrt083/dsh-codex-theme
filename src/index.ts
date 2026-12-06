@@ -1,23 +1,26 @@
 /**
  * Host half of dsh-codex-theme:
- * 1. 注册 `dsh-codex-theme` 设置命名空间（写入 $DSH_HOME/settings.yaml）；
- * 2. 提供本机字体枚举路由（macOS system_profiler，供外观面板过滤
+ * 1. 导出 Config schema，由 DSH 写入活动 profile 的 cordis.patch.yml；
+ * 2. 提供本机字体枚举路由（Windows Registry / macOS system_profiler，供外观面板过滤
  *    字体下拉，只显示实际安装的字体）。
  * 主题逻辑本身全部在 client half。
  */
 import type { ServerResponse } from "node:http";
-import { SETTINGS_NAMESPACE } from "./defaults.js";
-import { CodexSettingsSchema } from "./settings-schema.js";
+import { Config } from "./settings-schema.js";
 import { FONTS_ROUTE, handleFontsRoute } from "./fonts-route.js";
 
 export const name = "dsh-codex-theme";
 export const inject: readonly string[] = [];
+export { Config };
 
 export interface SettingsContext {
-  inject<Injected>(
-    deps: string[],
-    callback: (ctx: Injected) => void,
-  ): void;
+  fiber: unknown;
+  inject<Injected>(deps: string[], callback: (ctx: Injected) => void): void;
+}
+
+interface SettingsServiceContext {
+  settings: { configure(options: { auto: boolean }, fiber: unknown): () => void };
+  effect(callback: () => () => void): void;
 }
 
 export interface WebServerContext {
@@ -33,10 +36,8 @@ export interface WebServerContext {
 
 /** Register the settings section and the font enumeration route. */
 export function apply(ctx: SettingsContext): void {
-  ctx.inject<{ settings: { register(namespace: unknown, schema: unknown): void } }>(["settings"], (settingsCtx) => {
-    // SETTINGS_NAMESPACE 已是 kebab-case（与 dsh-settings 的 settingsNamespace
-    // 品牌约束一致；不引入该包，link 安装的工作区插件无需 harness 依赖解析）。
-    settingsCtx.settings.register(SETTINGS_NAMESPACE, CodexSettingsSchema);
+  ctx.inject<SettingsServiceContext>(["settings"], (settingsCtx) => {
+    settingsCtx.effect(() => settingsCtx.settings.configure({ auto: false }, ctx.fiber));
   });
   ctx.inject<WebServerContext>(["webServer"], (httpCtx) => {
     httpCtx.effect(

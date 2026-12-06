@@ -47,7 +47,6 @@ interface ModeParams {
     selector: number;
     sidebarFill: number;
     navActive: number;
-    navHover: number;
     tip: number;
     codeBlock: number;
     inline: number;
@@ -116,7 +115,6 @@ const LIGHT: ModeParams = {
     selector: 0.04,
     sidebarFill: 0.03,
     navActive: 0.08,
-    navHover: 0.045,
     tip: 0.04,
     codeBlock: 0.04,
     inline: 0.07,
@@ -171,7 +169,6 @@ const DARK: ModeParams = {
     selector: 0.04,
     sidebarFill: 0.03,
     navActive: 0.08,
-    navHover: 0.045,
     tip: 0.04,
     codeBlock: 0.04,
     inline: 0.07,
@@ -326,7 +323,6 @@ function buildModePalette(k: ModeKnobs, mode: "light" | "dark"): Record<string, 
     "--dsw-specific-sidebar-fill": k.sidebar !== "" ? k.sidebar : mix(L.sidebarFill),
     "--dsw-specific-sidebar-nav-item-active": mix(L.navActive),
     "--dsw-specific-sidebar-nav-item-active-accent": mixHex(k.accent, k.surface, p.accent.navActiveAccent),
-    "--dsw-specific-sidebar-nav-item-hover": mix(L.navHover),
     "--dsw-specific-tip": mix(L.tip),
   };
 }

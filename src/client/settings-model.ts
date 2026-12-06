@@ -1,5 +1,5 @@
 /**
- * 设置节的运行时校验：host 透传的 settings.yaml 内容可能是任意 JSON，
+ * 设置节的运行时校验：host 透传的 profile 配置内容可能是任意 JSON，
  * 逐字段做范围/枚举校验，非法字段回落默认值。
  */
 import { DEFAULT_SETTINGS, FONT_IDS, type CodexSettings } from "../defaults.js";

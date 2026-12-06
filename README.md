@@ -2,7 +2,7 @@
 
 [English](README.en.md) | 中文
 
-Codex 主题外观插件 for DeepSeek Harness（DSH）：把 Codex 主题配置（`codex-theme-v1`，80 款浅/深色主题）做成可在 DSH 中直接切换、可自定义的外观插件。
+Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex 主题配置（`codex-theme-v1`，80 款浅/深色主题）做成可在 DSH 中直接切换、可自定义的外观插件。
 
 ## 功能
 
@@ -10,7 +10,7 @@ Codex 主题外观插件 for DeepSeek Harness（DSH）：把 Codex 主题配置�
 - **外观三选一**：面板内可直接切换浅色 / 深色 / 跟随系统（与「设置 → 通用设置」的外观设置同步），不用跳出本插件。
 - **单主题下拉框**：一个下拉框跟随当前配色显示预设列表——深色时列出深色 54 款、浅色时列出浅色 26 款（每个预设带 6 段色带预览）；选中的主题按配色分别记忆，切回该配色时自动恢复，切换即时生效。
 - **字体与字号自定义**：可分别设置 UI 字体/字号、代码字体/字号；字体下拉只列出本机实际安装的字体，「系统默认」即不覆盖 DSH 原生外观。
-- **持久化**：所有设置写入 `$DSH_HOME/settings.yaml`，重启 DSH 后保持不变。
+- **持久化**：所有设置由 DSH Config Forms 保存到活动 profile 的 `cordis.patch.yml`，重启 DSH 后保持不变。
 - **可随时停用**：在 DSH 设置 → 插件管理中禁用/卸载本插件，即回到 DSH 原生外观。
 
 ## 截图
@@ -28,7 +28,7 @@ Codex 主题外观插件 for DeepSeek Harness（DSH）：把 Codex 主题配置�
 本插件是一个 DSH 双半插件（host + client）：
 
 - **Host 半侧**（`lib/index.js`）：
-  1. 注册 `dsh-codex-theme` 设置命名空间（写入 `$DSH_HOME/settings.yaml`）；
+  1. 导出 Host `Config`，7 个 `.volatile()` 字段由 DSH 投影到以插件行 id `dsh-codex-theme` 为名的设置空间，并写入活动 profile 的 `cordis.patch.yml`；隐藏自动生成的设置页，保留自定义面板；
   2. 注册本机字体枚举路由（`/api/dsh-codex-theme/fonts`），供外观面板过滤字体下拉，只显示实际安装的字体。
 - **Client 半侧**（`lib/client.js`）：在设置页注入「Codex 主题」面板，通过 `theme.overrideTokens` 把所选预设映射为 DSH 的 `--dsw-*` 主题 token 覆盖层：
   - `surface` → 背景表面 token，`ink` → 文本 token，`accent` → 品牌/按钮/高亮 token，`contrast` → 次级文本与边框的分档推导，diff 与技能色 → 对应的语义状态 token；
@@ -41,11 +41,12 @@ Codex 主题外观插件 for DeepSeek Harness（DSH）：把 Codex 主题配置�
 本插件的客户端平台为 DSH Web GUI，跟随 DSH 运行，**macOS 与 Windows 均支持**：
 
 - 主题、字体、设置持久化等全部功能与操作系统无关，在两个平台上行为一致；
-- 字体自动检测在 macOS 上最完整（host 通过 `system_profiler` 枚举本机字体，结果缓存 10 分钟）；其他平台枚举失败时优雅回退，字体下拉会显示全部候选字体。
+- macOS 通过 `system_profiler`、Windows 通过 HKLM/HKCU Fonts 注册表检测候选字体，结果缓存 10 分钟；检测失败、结果为空或不支持的平台会显示全部候选字体。Windows 候选包括 Segoe UI、微软雅黑、Consolas、Cascadia Mono/Code 等。
+- DSH `ui-layout` 统一呈现 `theme.overrideTokens` 的合并结果，包括内容/代码字号与字体变量；插件不再直接改写 body 主题样式。侧边栏缩放类名按 `0.2.2-rc.5` 核实，其他版本的哈希变化可能需要适配。
 
 ## 安装
 
-> 要求 Node.js ≥ 20、已安装 DSH（`dsh` 命令可用）。
+> 要求 Node.js ≥ 20、DSH `0.2.2-rc.5`（`dsh` 命令可用）。本版本未兼容旧版 settings API，也不会自动迁移旧版配置。
 
 ### 方式一：一键添加
 
@@ -93,6 +94,7 @@ dsh plugin remove dsh-codex-theme
 pnpm install
 pnpm run build       # 产出 lib/index.js 与 lib/client.js
 pnpm run typecheck   # 类型检查
+pnpm test            # 构建后检查 Config、原子重置、字体回退和缩放规则
 ```
 
 ## 目录结构
@@ -102,8 +104,8 @@ pnpm run typecheck   # 类型检查
 ├── docs/                     # 截图（深色 / 浅色主题）
 ├── scripts/build-presets.mjs # 从 Codex 主题配置生成预设表
 ├── src/
-│   ├── index.ts              # host：设置命名空间 + 字体枚举路由
-│   ├── fonts-route.ts        # 本机字体枚举（macOS system_profiler）
+│   ├── index.ts              # host：Config schema + 字体枚举路由
+│   ├── fonts-route.ts        # 本机字体枚举（macOS system_profiler / Windows 注册表）
 │   ├── settings-schema.ts    # 设置 schema
 │   └── client/               # client：主题面板与 token 推导
 ├── dsh.plugin.json           # DSH 插件清单

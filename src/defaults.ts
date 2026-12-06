@@ -82,6 +82,9 @@ export const DEFAULT_SETTINGS: Readonly<CodexSettings> = Object.freeze({
 
 /** UI 字体候选（按本机安装情况动态过滤显示）。 */
 export const UI_FONT_CANDIDATES = [
+  "Segoe UI",
+  "Microsoft YaHei",
+  "Microsoft YaHei UI",
   "PingFang SC",
   "Hiragino Sans GB",
   "Helvetica Neue",
@@ -97,6 +100,8 @@ export const UI_FONT_CANDIDATES = [
 
 /** 代码字体候选（按本机安装情况动态过滤显示）。 */
 export const CODE_FONT_CANDIDATES = [
+  "Consolas",
+  "Cascadia Mono",
   "SF Mono",
   "Menlo",
   "Monaco",

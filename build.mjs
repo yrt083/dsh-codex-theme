@@ -4,8 +4,9 @@
  * The web server serves one file per client plugin, so the client half is one
  * CJS bundle wrapped in the ModuleLoader factory handshake (react + the dsh
  * module table stay external — the harness provides them); the host half is
- * plain ESM for Node with schemastery bundled in (the Loader validates the
- * registered settings schema against it).
+ * plain ESM for Node with schemastery 3.19 bundled in. DSH projects the exported
+ * Config structurally through toJSON()/meta.volatile, so a shared module
+ * instance with the Host's schemastery is not required.
  */
 import { build } from "esbuild";
 import { mkdirSync } from "node:fs";

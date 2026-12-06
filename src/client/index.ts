@@ -1,8 +1,8 @@
 /**
  * Client half of dsh-codex-theme：
  *
- * 1. 通过 `ctx.settingsScope` 绑定 `dsh-codex-theme` 设置命名空间（host 已
- *    注册 schema，写入持久化到 $DSH_HOME/settings.yaml，重启/换端口不丢）；
+ * 1. 通过 `ctx.configForms` 访问 Host Config，持久化到活动 profile 的
+ *    cordis.patch.yml，重启/换端口不丢；
  * 2. 按所选主题预设（浅色/深色各一，预设表由 codex 主题配置生成）推导
  *    token 覆盖层，经 `ctx.theme.overrideTokens` 叠加（与内置主题偏好无关）；
  * 3. 在 DSH 设置页注册「Codex 主题」外观分区：主题选择 + 字体自定义。
@@ -21,14 +21,14 @@ import { DARK_PRESETS, LIGHT_PRESETS } from "./presets.js";
 import { sanitizeSettings } from "./settings-model.js";
 import { installScaleStyles, removeScaleStyles } from "./scale.js";
 import { createPanelStore, type ColorScheme, type ThemePreference } from "./store.js";
-import { ThemePanel } from "./ThemePanel";
+import { installPanelStyles, removePanelStyles, ThemePanel } from "./ThemePanel";
 
 const LOCALE_NS = "settings.codex-theme";
 
 const zh = {
   nav: "Codex 主题",
   title: "Codex 主题外观",
-  desc: "选择主题并自定义字体，修改即时生效并持久化到 settings.yaml",
+  desc: "选择主题并自定义字体，修改即时生效并保存到 DSH profile 配置",
   "theme.light": "浅色主题",
   "theme.dark": "深色主题",
   "appearance.title": "外观",
@@ -43,13 +43,13 @@ const zh = {
   "font.system": "系统默认",
   "font.unavailable": "{font}（未安装）",
   "action.reset": "重置为默认",
-  "hint.live": "修改即时生效；设置保存在 settings.yaml，重启后保持。",
+  "hint.live": "修改即时生效；设置保存在当前 profile 的 cordis.patch.yml，重启后保持。",
 } as const;
 
 const en = {
   nav: "Codex Theme",
   title: "Codex Theme Appearance",
-  desc: "Pick a theme and customize fonts; changes apply live and persist to settings.yaml",
+  desc: "Pick a theme and customize fonts; changes apply live and persist to your DSH profile",
   "theme.light": "Light theme",
   "theme.dark": "Dark theme",
   "appearance.title": "Appearance",
@@ -64,7 +64,7 @@ const en = {
   "font.system": "System default",
   "font.unavailable": "{font} (unavailable)",
   "action.reset": "Reset",
-  "hint.live": "Changes apply live; settings are stored in settings.yaml and survive restarts.",
+  "hint.live": "Changes apply live; settings are stored in the active profile's cordis.patch.yml and survive restarts.",
 } as const;
 
 export interface ThemeServiceLike {
@@ -75,15 +75,16 @@ export interface ThemeServiceLike {
   overrideTokens(source: string, tokens: Readonly<Record<string, { readonly light: string; readonly dark: string }>>): () => void;
 }
 
-export interface ScopeLike {
-  getSnapshot(): { value?: unknown; revision?: number };
+export interface ConfigFormLike<T> {
+  getSnapshot(): { status: "loading" | "ready" | "unavailable"; value: T | undefined; revision: number | undefined; writable: boolean };
   subscribe(listener: () => void): () => void;
-  set(field: string, value: unknown): Promise<unknown> | unknown;
+  set(field: string, value: unknown): Promise<boolean>;
+  mutate(ops: readonly { op: "set"; path: readonly string[]; value: unknown }[], expectedRevision?: number): Promise<boolean>;
 }
 
 export interface ThemeContext {
   theme: ThemeServiceLike;
-  settingsScope: { bind(spec: { namespace: string }): ScopeLike };
+  configForms: { get<T>(namespace: string): ConfigFormLike<T> };
   slots: {
     inject(name: string, register: () => () => void): void;
     register(config: Record<string, unknown>, component: unknown): () => void;
@@ -99,7 +100,7 @@ export interface ThemeContext {
 export const name = "dsh-codex-theme";
 
 /** Services required before activation (provided by the DSH client runtime). */
-export const inject = ["theme", "slots", "locale", "connection", "remote", "settingsScope"];
+export const inject = ["theme", "slots", "locale", "configForms"];
 
 /** 解析当前设置的浅/深两组主题参数。 */
 function resolveKnobs(settings: CodexSettings) {
@@ -118,52 +119,17 @@ function composeOverrides(settings: CodexSettings) {
   };
 }
 
-/**
- * 把 token 覆盖层落到 DOM。标准 web 壳由 ui-layout 的 presenter 做这件事，
- * 但桌面应用的 compatibility shell 没有它（ui-layout 被排除）——插件自带
- * presenter，按主题服务快照的 colorScheme 选 light/dark 值写入 body 内联变量，
- * 并维护 color-scheme 与 data-ds-dark-theme，两个环境都成立（重复应用幂等）。
- */
-function createTokenPresenter(ctx: ThemeContext) {
-  let applied: string[] = [];
-  const schemeOf = (): ColorScheme => (ctx.theme.getTheme().active?.colorScheme === "dark" ? "dark" : "light");
-  const present = (tokens: Readonly<Record<string, { readonly light: string; readonly dark: string }>>) => {
-    if (typeof document === "undefined") return;
-    const scheme = schemeOf();
-    const body = document.body;
-    document.documentElement.style.colorScheme = scheme;
-    if (scheme === "dark") body.setAttribute("data-ds-dark-theme", "");
-    else body.removeAttribute("data-ds-dark-theme");
-    const previous = new Set(applied);
-    const names = Object.keys(tokens);
-    for (const name of previous) if (!names.includes(name)) body.style.removeProperty(name);
-    for (const name of names) body.style.setProperty(name, tokens[name][scheme]);
-    applied = names;
-  };
-  return {
-    apply: (tokens: Readonly<Record<string, { readonly light: string; readonly dark: string }>>) => present(tokens),
-    dispose: () => {
-      if (typeof document === "undefined") return;
-      for (const name of applied) document.body.style.removeProperty(name);
-      applied = [];
-    },
-  };
-}
-
 /** Register the Codex appearance section and apply the settings-derived theme. */
 export function apply(ctx: ThemeContext): void {
-  const scope = ctx.settingsScope.bind({ namespace: SETTINGS_NAMESPACE });
-  const presenter = createTokenPresenter(ctx);
+  const form = ctx.configForms.get<CodexSettings>(SETTINGS_NAMESPACE);
 
-  let settings = sanitizeSettings(scope.getSnapshot().value);
+  let settings = sanitizeSettings(form.getSnapshot().value);
   let release = () => {};
-  let composed: Readonly<Record<string, { readonly light: string; readonly dark: string }>> = {};
 
   const reapply = () => {
-    release();
-    composed = composeOverrides(settings);
-    release = ctx.theme.overrideTokens(OVERRIDE_SOURCE, composed);
-    presenter.apply(composed);
+    // Replacing the same source invalidates its old disposer. ui-layout alone
+    // projects the merged snapshot to the DOM, including on plugin unload.
+    release = ctx.theme.overrideTokens(OVERRIDE_SOURCE, composeOverrides(settings));
     // 侧边栏/工作区列表的硬编码字号跟随 workspaceFontSize 缩放
     installScaleStyles(settings.workspaceFontSize - 14);
   };
@@ -180,31 +146,54 @@ export function apply(ctx: ThemeContext): void {
   let actions: { syncSettings(s: CodexSettings): void; syncTheme(scheme: ColorScheme, preference: ThemePreference): void } | undefined;
   const syncStore = () => actions?.syncSettings(settings);
   const syncTheme = () => actions?.syncTheme(schemeOf(), preferenceOf());
+  let writeGeneration = 0;
+  let active = true;
+  const persist = (write: () => Promise<boolean>) => {
+    const generation = ++writeGeneration;
+    const restore = () => {
+      if (!active || generation !== writeGeneration) return;
+      settings = sanitizeSettings(form.getSnapshot().value);
+      reapply();
+      syncStore();
+    };
+    // Keep the preview responsive, but restore the accepted Host value when
+    // a read-only/unavailable form or a failed transport refuses the write.
+    const snapshot = form.getSnapshot();
+    if (snapshot.status !== "ready" || !snapshot.writable) {
+      restore();
+      return;
+    }
+    void write().then((accepted) => { if (!accepted) restore(); }, restore);
+  };
 
   ctx.effect(() => ctx.locale.register(LOCALE_NS, { zh, en }), "dsh-codex-theme: dictionaries");
+
+  ctx.effect(() => {
+    installPanelStyles();
+    return removePanelStyles;
+  }, "dsh-codex-theme: panel styles");
 
   ctx.effect(
     () =>
       ctx.on("theme/change", () => {
-        presenter.apply(composed);
         syncTheme();
       }),
-    "dsh-codex-theme: scheme presenter sync",
+    "dsh-codex-theme: appearance sync",
   );
 
   ctx.effect(() => {
     reapply();
-    const unsubscribe = scope.subscribe(() => {
-      const next = sanitizeSettings(scope.getSnapshot().value);
+    const unsubscribe = form.subscribe(() => {
+      const next = sanitizeSettings(form.getSnapshot().value);
       if (snapshotOf(next) === snapshotOf(settings)) return;
       settings = next;
       reapply();
       syncStore();
     });
     return () => {
+      active = false;
       unsubscribe();
       release();
-      presenter.dispose();
       removeScaleStyles();
     };
   }, "dsh-codex-theme: live theme overrides");
@@ -214,27 +203,21 @@ export function apply(ctx: ThemeContext): void {
     settings = { ...settings, [field]: index };
     syncStore();
     reapply();
-    scope.set(field, index);
+    persist(() => form.set(field, index));
   };
 
   const setFont = (field: "uiFont" | "uiFontSize" | "workspaceFontSize" | "codeFont" | "codeFontSize", value: string | number) => {
     settings = { ...settings, [field]: value };
     syncStore();
     reapply();
-    scope.set(field, value);
+    persist(() => form.set(field, value));
   };
 
   const resetTheme = () => {
     settings = sanitizeSettings(DEFAULT_SETTINGS);
     syncStore();
     reapply();
-    scope.set("lightPreset", settings.lightPreset);
-    scope.set("darkPreset", settings.darkPreset);
-    scope.set("uiFont", settings.uiFont);
-    scope.set("uiFontSize", settings.uiFontSize);
-    scope.set("workspaceFontSize", settings.workspaceFontSize);
-    scope.set("codeFont", settings.codeFont);
-    scope.set("codeFontSize", settings.codeFontSize);
+    persist(() => form.mutate(Object.entries(DEFAULT_SETTINGS).map(([field, value]) => ({ op: "set", path: [field], value }))));
   };
 
   /** 切换外观偏好：复用 DSH 内置 ui-theme 设置（持久化 + 即时生效）。 */
