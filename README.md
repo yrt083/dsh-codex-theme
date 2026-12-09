@@ -4,17 +4,22 @@
 
 [English](README.en.md) | 中文
 
-Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex 主题配置（`codex-theme-v1`，80 款浅/深色主题）做成可在 DSH 中直接切换、可自定义的外观插件。
+Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex 主题配置（`codex-theme-v1`，含 Codex 默认配色与 80 款浅/深色预设）做成可在 DSH 中直接切换、可自定义字体的外观插件。
+
+> 本仓库基于 [Lxd-Ashe/dsh-codex-theme](https://github.com/Lxd-Ashe/dsh-codex-theme) 修改（当前版本 `v0.4.0`），新增对 DSH `0.2.2-rc.5`（Config Forms API）的适配、Windows 本机字体检测、独立工作区字体设置，并发布至 npm（`@yrt083/dsh-codex-theme`）以支持 DSH 内置一键更新。
 
 ## 功能
 
-- **80 款主题预设**：浅色 26 款 + 深色 54 款，默认即 Codex 配色（浅色 accent `#339CFF` / 深色 accent `#0169CC`）。
+- **80+ 款主题预设**：内置 Codex 默认配色（浅色 accent `#339CFF` / 深色 accent `#0169CC`）+ 80 款 Codex 主题预设（浅色 26 款 + 深色 54 款，共 27 款浅色 / 55 款深色）。
 - **外观三选一**：面板内可直接切换浅色 / 深色 / 跟随系统（与「设置 → 通用设置」的外观设置同步），不用跳出本插件。
-- **单主题下拉框**：一个下拉框跟随当前配色显示预设列表——深色时列出深色 54 款、浅色时列出浅色 26 款（每个预设带 6 段色带预览）；选中的主题按配色分别记忆，切回该配色时自动恢复，切换即时生效。
-- **字体与字号自定义**：可分别设置 UI、工作区和代码的字体/字号。工作区可选 UI 或等宽字体，也可以「跟随 UI 字体」。字体下拉只列出本机实际安装的字体，「系统默认」即不覆盖 DSH 原生外观。
-- **持久化**：所有设置由 DSH Config Forms 保存到活动 profile 的 `cordis.patch.yml`，重启 DSH 后保持不变。
+- **单主题下拉框**：一个下拉框跟随当前生效配色显示对应预设列表（每个预设带 6 段色带预览）；浅/深色选中预设分别记忆，切回该配色时自动恢复，切换即时生效。
+- **UI / 工作区 / 代码字体与字号自定义**：
+  - 独立设置 **UI 字体 / UI 字号**（默认 `16px`）、**工作区字体 / 工作区字号**（默认 `14px`，独立控制侧边栏与工作区列表）、**代码字体 / 代码字号**（默认 `13px`），字号支持 `9–32px`；
+  - 工作区字体可选 UI 字体或等宽字体，也可以选择「跟随 UI 字体」（选择等宽字体时会自动拼接中文无衬线回退链，避免 Windows 回落至宋体）；
+  - 字体下拉仅列出本机实际安装的候选字体，「系统默认」不覆盖 DSH 原生字体族；若已保存的字体在本机未安装（如跨设备同步），选项会保留并标注「未安装」。
+- **持久化与一键重置**：所有设置通过 DSH Config Forms 保存到当前 profile 的 `cordis.patch.yml`，重启后保持；支持一键原子重置全部 8 个配置项为默认值，只读或写入失败时自动回滚至 Host 已接受状态。
 - **内置版本更新**：通过 npm（`@yrt083/dsh-codex-theme`）安装后，可直接在 DSH 侧边栏「插件」管理页检查新版本并一键更新。
-- **可随时停用**：在 DSH 侧边栏「插件」管理中禁用/卸载本插件，即回到 DSH 原生外观。
+- **可随时停用**：在 DSH 侧边栏「插件」管理中禁用或卸载本插件，会自动释放 token 覆盖层与注入样式，立即回到 DSH 原生外观。
 
 ## 截图
 
@@ -31,25 +36,34 @@ Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex �
 本插件是一个 DSH 双半插件（host + client）：
 
 - **Host 半侧**（`lib/index.js`）：
-  1. 导出 Host `Config`，8 个 `.volatile()` 字段由 DSH 投影到以插件行 id `dsh-codex-theme` 为名的设置空间，并写入活动 profile 的 `cordis.patch.yml`；隐藏自动生成的设置页，保留自定义面板；
-  2. 注册本机字体枚举路由（`/api/dsh-codex-theme/fonts`），供外观面板过滤字体下拉，只显示实际安装的字体。
-- **Client 半侧**（`lib/client.js`）：在设置页注入「Codex 主题」面板，通过 `theme.overrideTokens` 把所选预设映射为 DSH 的 `--dsw-*` 主题 token 覆盖层：
-  - `surface` → 背景表面 token，`ink` → 文本 token，`accent` → 品牌/按钮/高亮 token，`contrast` → 次级文本与边框的分档推导，diff 与技能色 → 对应的语义状态 token；
-  - 覆盖层按「浅色 / 深色」外观各自生效，与 DSH 内置主题偏好无关，不受设置同步/重连回退影响，外观三选一切换即时生效。
+  1. 导出基于 Schemastery 的 Host `Config`，8 个 `.volatile()` 字段（`lightPreset`、`darkPreset`、`uiFont`、`uiFontSize`、`workspaceFont`、`workspaceFontSize`、`codeFont`、`codeFontSize`）由 DSH 投影到以插件行 id `dsh-codex-theme` 为名的设置空间，并持久化到活动 profile 的 `cordis.patch.yml`；通过 `settings.configure({ auto: false }, ctx.fiber)` 隐藏自动生成的通用设置页，保留自定义面板；
+  2. 注册本机字体枚举路由（`/api/dsh-codex-theme/fonts`），供外观面板过滤字体下拉，仅显示本机实际安装的候选字体。
+- **Client 半侧**（`lib/client.js`）：
+  1. 通过 `ctx.configForms` 读写 Host Config（重置时通过 `mutate` 原子提交全部 8 个字段，只读或传输失败时回滚本地预览），并在 `settings.section` 注入「Codex 主题」设置面板；
+  2. 通过 `ctx.theme.overrideTokens` 把所选预设与字体设置合成为 DSH 主题 token 覆盖层：
+     - **颜色推导**（`derive.ts`）：`surface` → 背景表面阶梯，`ink` → 文本、边框及交互态 rgba，`accent` → 品牌/按钮/高亮及 business 强调槽位，`contrast` → 次级文本（`--dsw-alias-label-secondary`），`diffAdded` / `diffRemoved` → 成功/错误状态 token，`sidebar` → 侧边栏填充色（留空时由 `ink`/`surface` 自动派生）；`skill` 保留在预设数据中用于 6 段色带预览，不参与 token 推导；
+     - **排版覆盖**（`fonts.ts`）：按与原生基准（UI `16px` / 代码 `13px`）的差值整体平移 `--dsw-font-*` 阶梯，并接管 `--dsh-content-font-size` 与 `--dsh-code-font-size`；仅在非「系统默认」时覆盖 `--dsw-font-family`、`--ds-font-family-code`、`--dsw-font-mono`，保留 DSH 自有的 `--dsh-font-family-*` 变量；同时为工作区解析独立的字体栈（`resolveWorkspaceFontStack`）；
+     - **侧边栏字体与缩放**（`scale.ts`）：按 `workspaceFont` 与 `workspaceFontSize - 14` 注入受插件生命周期管理的样式表，控制侧边栏、工作区列表及弹层的字体与硬编码 px 字号缩放，并将聊天正文/输入框字重对齐至 `--dsw-font-base-16-font-weight`（`430`）；插件卸载时自动清理；
+  3. 覆盖层按「浅色 / 深色」各自生效，与 DSH 内置主题偏好解耦，不受设置同步/重连回退影响，外观三选一切换即时生效。
 
-主题预设表 `src/client/presets.ts` 由 `scripts/build-presets.mjs` 从 Codex 主题配置（VS Code 风格的 `colors`/`tokenColors` 清单）转换生成（已提交，构建不依赖外部文件；重新生成：`node scripts/build-presets.mjs [path/to/codex-themes.json]`）。
+主题预设表 `src/client/presets.ts` 由 `scripts/build-presets.mjs` 从 Codex 主题配置（VS Code 风格的 `colors`/`tokenColors` 清单）转换生成（已提交，构建不依赖外部文件；重新生成：`node scripts/build-presets.mjs [path/to/codex-themes.json]`，或通过环境变量 `CODEX_THEMES_JSON` 指定路径）。
 
-## 支持平台
+## 支持平台与兼容性
 
 本插件的客户端平台为 DSH Web GUI，跟随 DSH 运行，**macOS 与 Windows 均支持**：
 
-- 主题、字体、设置持久化等全部功能与操作系统无关，在两个平台上行为一致；
-- macOS 通过 `system_profiler`、Windows 通过 HKLM/HKCU Fonts 注册表检测候选字体，结果缓存 10 分钟；检测失败、结果为空或不支持的平台会显示全部候选字体。Windows 候选包括 Segoe UI、微软雅黑、Consolas、Cascadia Mono/Code 等。
-- DSH `ui-layout` 统一呈现 `theme.overrideTokens` 的合并结果，包括内容/代码字号与字体变量；插件不再直接改写 body 主题样式。侧边栏缩放类名按 `0.2.2-rc.5` 核实，其他版本的哈希变化可能需要适配。
+- **版本范围**：Node.js `>=20`，DSH `>=0.2.2-rc.5 <0.3.0`；
+- **跨平台一致**：主题推导、排版变量与设置持久化与操作系统无关，在 macOS 与 Windows 上行为一致；
+- **本机字体检测**：
+  - macOS 通过 `system_profiler SPFontsDataType -json` 检测（如 PingFang SC、SF Mono、Menlo、Monaco 等）；
+  - Windows 通过 `HKLM` / `HKCU` 的 `Windows NT\CurrentVersion\Fonts` 注册表检测（包含 Segoe UI、Microsoft YaHei / Microsoft YaHei UI、Consolas、Cascadia Mono / Code 等）；
+  - 同时支持 JetBrains Mono、Fira Code、Maple Mono、0xProto Nerd Font Mono、Google Sans Code 等常见开发字体；
+  - 检测成功结果缓存 10 分钟；失败时不缓存以便下次重试，检测失败、结果为空或不支持的平台会回退为显示全部候选字体；
+- **渲染与缩放说明**：DSH `ui-layout` 统一呈现 `theme.overrideTokens` 的合并结果，插件不再直接改写 body 主题样式。侧边栏缩放类名按 `0.2.2-rc.5` 核实；其他版本若发生 CSS Modules 哈希变化，仅影响侧边栏字号缩放，不影响主题配色与正文/代码字号。
 
 ## 安装
 
-> 要求 Node.js ≥ 20、DSH `0.2.2-rc.5`（`dsh` 命令可用）。本版本未兼容旧版 settings API，也不会自动迁移旧版配置。
+> 要求 Node.js ≥ 20、DSH `0.2.2-rc.5`（兼容声明 `>=0.2.2-rc.5 <0.3.0`，`dsh` 命令可用）。本版本基于新版 Config Forms API，未兼容旧版 `$DSH_HOME/settings.yaml` 设置接口，也不会自动迁移旧版配置。
 
 ### 方式一：从 npm 一键安装（推荐，支持 DSH 内置插件管理更新）
 
@@ -59,7 +73,7 @@ Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex �
 dsh plugin add @yrt083/dsh-codex-theme
 ```
 
-> 独立使用 dsh CLI 时如未配置默认 profile，需显式指定：`dsh plugin --profile <profile-name> add @yrt083/dsh-codex-theme`。
+> 独立使用 `dsh` CLI 时如未配置默认 profile，需显式指定：`dsh plugin --profile <profile-name> add @yrt083/dsh-codex-theme`。
 
 安装完成后重启 DSH（Desktop 应用或 `dsh web`）生效。通过 npm 安装后，后续新版本可直接在 DSH 内置「插件」管理页检查并一键更新。
 
@@ -73,7 +87,7 @@ cd dsh-codex-theme
 pnpm install
 pnpm run build          # 产出 lib/index.js（host）与 lib/client.js（client bundle）
 
-# 以本地链接方式安装到 profile
+# 以本地链接方式安装到 profile（Windows 示例：link:D:/path/to/dsh-codex-theme）
 dsh plugin add link:/absolute/path/to/dsh-codex-theme
 # 独立 dsh CLI 需显式指定 profile：
 #   dsh plugin --profile <profile-name> add link:/absolute/path/to/dsh-codex-theme
@@ -92,31 +106,45 @@ dsh plugin add link:/absolute/path/to/dsh-codex-theme
 dsh plugin remove @yrt083/dsh-codex-theme
 ```
 
-也可以在 DSH 插件管理中禁用或卸载本插件。
+也可以在 DSH 侧边栏「插件」管理中禁用或卸载本插件。
 
-## 构建
+## 构建与验证
 
 ```bash
 pnpm install
 pnpm run build       # 产出 lib/index.js 与 lib/client.js
-pnpm run typecheck   # 类型检查
-pnpm test            # 构建后检查 Config、原子重置、字体回退和缩放规则
+pnpm run typecheck   # TypeScript 类型检查
+pnpm test            # 构建后运行 scripts/verify.mjs：校验 Host Config 投影、字体路由与缓存重试、原子重置/回滚、字体回退、卸载清理及 0.2.2-rc.5 工作区字体与缩放规则
 ```
 
 ## 目录结构
 
 ```
-├── lib/                      # 构建产物（host + client）
-├── docs/                     # 截图（深色 / 浅色主题）
-├── scripts/build-presets.mjs # 从 Codex 主题配置生成预设表
+├── .github/workflows/
+│   └── publish-npm.yml         # 基于 npm OIDC Trusted Publishing 的 tag 自动发包工作流
+├── lib/                        # 构建产物（host + client）
+├── docs/                       # 截图（深色 / 浅色主题）
+├── scripts/
+│   ├── build-presets.mjs       # 从 Codex 主题配置生成预设表
+│   └── verify.mjs              # 针对 DSH 0.2.2-rc.5 的构建后回归验证脚本
 ├── src/
-│   ├── index.ts              # host：Config schema + 字体枚举路由
-│   ├── fonts-route.ts        # 本机字体枚举（macOS system_profiler / Windows 注册表）
-│   ├── settings-schema.ts    # 设置 schema
-│   └── client/               # client：主题面板与 token 推导
-├── dsh.plugin.json           # DSH 插件清单
-├── cordis.patch.yml          # bundle patch：挂载插件行
-└── build.mjs                 # esbuild 构建脚本
+│   ├── index.ts                # host：导出 Config schema、隐藏自动设置页 + 字体枚举路由
+│   ├── defaults.ts             # 数据模型、默认值与 UI/工作区/代码字体候选清单
+│   ├── fonts-route.ts          # 本机字体枚举（macOS system_profiler / Windows 注册表）
+│   ├── settings-schema.ts      # Schemastery volatile Config schema（8 个字段）
+│   └── client/
+│       ├── index.ts            # client 入口：configForms 同步、overrideTokens 与 slot 注册
+│       ├── ThemePanel.tsx      # 「Codex 主题」设置面板组件
+│       ├── derive.ts           # Codex 配色参数 → DSH --dsw-* token 推导
+│       ├── fonts.ts            # 字体族、工作区字体栈与字号阶梯 token 推导
+│       ├── scale.ts            # 侧边栏/工作区字体、硬编码字号缩放与聊天字重对齐
+│       ├── presets.ts          # 自动生成的浅/深色主题预设表
+│       ├── store.ts            # 面板状态 store（设置快照 + 当前配色偏好）
+│       ├── settings-model.ts   # 运行时设置范围/枚举校验
+│       └── panel.css           # 面板样式（内联注入）
+├── dsh.plugin.json             # DSH 插件清单（id: dsh-external/dsh-codex-theme）
+├── cordis.patch.yml            # bundle patch：挂载插件行（@yrt083/dsh-codex-theme）
+└── build.mjs                   # esbuild 构建脚本
 ```
 
 ## License
