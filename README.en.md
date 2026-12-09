@@ -6,7 +6,7 @@ English | [中文](README.md)
 
 A Codex theme appearance plugin for DeepSeek Harness (DSH) `0.2.2-rc.5`: turns the Codex theme configuration (`codex-theme-v1`, including the default Codex palette plus 80 light/dark presets) into a switchable, font-customizable appearance plugin for DSH.
 
-> This fork (`v0.4.0`) is based on [Lxd-Ashe/dsh-codex-theme](https://github.com/Lxd-Ashe/dsh-codex-theme) and adds compatibility with DSH `0.2.2-rc.5` (Config Forms API), Windows installed-font detection, independent workspace font customization, and npm publishing (`@yrt083/dsh-codex-theme`) for built-in updates in DSH.
+> This fork (`v0.5.0`) is based on [Lxd-Ashe/dsh-codex-theme](https://github.com/Lxd-Ashe/dsh-codex-theme) and adds compatibility with DSH `0.2.2-rc.5` (Config Forms API), Windows installed-font detection, separate English/Chinese font customization for UI, Workspace, and Code, and npm publishing (`@yrt083/dsh-codex-theme`) for built-in updates in DSH.
 
 ## Features
 
@@ -14,10 +14,10 @@ A Codex theme appearance plugin for DeepSeek Harness (DSH) `0.2.2-rc.5`: turns t
 - **Three-way appearance switch**: switch Light / Dark / Follow system right inside the panel (synced with Settings → General) — no need to leave the plugin.
 - **Single theme dropdown**: one dropdown that follows the active color scheme (each preset displays a 6-swatch preview strip); the chosen light and dark presets are remembered separately, restored automatically when switching back, and applied live.
 - **UI / Workspace / Code font & size customization**:
-  - Independently configure **Interface font / size** (default `16px`), **Workspace font / size** (default `14px`, controlling the sidebar and workspace list independently), and **Code font / size** (default `13px`), with sizes from `9` to `32px`;
-  - The workspace font supports both UI and monospace fonts, or **Follow UI font** (monospace workspace choices append a CJK sans-serif fallback chain so Windows does not fall back to SimSun);
-  - Font dropdowns only list candidate fonts actually installed on your machine, and "System default" leaves DSH's native font families untouched; saved fonts not installed on the current machine (e.g. synced from another device) remain selectable and are labeled "(unavailable)".
-- **Persistence & one-click reset**: DSH Config Forms persist all settings to the active profile's `cordis.patch.yml`, surviving restarts; "Reset" atomically resets all 8 fields to defaults, and read-only or failed writes automatically roll back to the accepted Host state.
+  - Each area has separate **English (Latin) font, Chinese (CJK) font, and size** settings. Default sizes are `16px` for UI, `14px` for Workspace (sidebar and workspace list), and `13px` for Code, with a range of `9` to `32px`;
+  - Workspace English supports both UI and monospace fonts. English and Chinese can each **Follow UI font**; following both naturally inherits the UI stack (monospace choices retain CJK sans-serif fallbacks so Windows does not fall back to SimSun);
+  - When font detection succeeds with a non-empty result, dropdowns list installed candidates; if detection fails or returns no candidates, all candidates remain available. Choosing "System default" for both Latin and CJK leaves DSH's native font families untouched; a custom choice in either slot builds a combined stack. Saved fonts missing from a non-empty detection result remain selectable and are labeled "(unavailable)".
+- **Persistence & one-click reset**: DSH Config Forms persist all settings to the active profile's `cordis.patch.yml`, surviving restarts; "Reset" atomically resets all 11 fields to defaults, and read-only or failed writes automatically roll back to the accepted Host state. Legacy UI/workspace Chinese font choices migrate in memory to the corresponding CJK fields, resetting the Latin fields to `system`; an existing valid custom CJK choice takes precedence. Editing either font slot persists the migrated pair atomically so resetting CJK remains effective.
 - **Built-in updates**: when installed from npm (`@yrt083/dsh-codex-theme`), new versions can be checked and installed directly inside DSH's **Plugins** sidebar.
 - **Opt out anytime**: disable or uninstall the plugin under DSH's **Plugins** sidebar to release all token overrides and injected styles and return immediately to the native DSH look.
 
@@ -36,14 +36,14 @@ A Codex theme appearance plugin for DeepSeek Harness (DSH) `0.2.2-rc.5`: turns t
 This is a DSH two-half plugin (host + client):
 
 - **Host half** (`lib/index.js`):
-  1. Exports a Schemastery Host `Config` with eight `.volatile()` fields (`lightPreset`, `darkPreset`, `uiFont`, `uiFontSize`, `workspaceFont`, `workspaceFontSize`, `codeFont`, `codeFontSize`); DSH exposes the entry id `dsh-codex-theme` as the settings namespace and persists edits in the active profile's `cordis.patch.yml`. Calls `settings.configure({ auto: false }, ctx.fiber)` to hide the auto-generated generic settings page in favor of the custom panel;
+  1. Exports a Schemastery Host `Config` with 11 `.volatile()` fields (`lightPreset`, `darkPreset`, `uiFont`, `uiCjkFont`, `uiFontSize`, `workspaceFont`, `workspaceCjkFont`, `workspaceFontSize`, `codeFont`, `codeCjkFont`, `codeFontSize`); the three `*CjkFont` fields default to `system`, and the existing `*Font` fields select Latin fonts. DSH exposes the entry id `dsh-codex-theme` as the settings namespace and persists edits in the active profile's `cordis.patch.yml`. Calls `settings.configure({ auto: false }, ctx.fiber)` to hide the auto-generated generic settings page in favor of the custom panel;
   2. Registers an installed-font enumeration route (`/api/dsh-codex-theme/fonts`) used by the appearance panel to filter font dropdowns to actually installed candidates.
 - **Client half** (`lib/client.js`):
-  1. Reads and writes Host Config via `ctx.configForms` (using atomic `mutate` on reset for all 8 fields, rolling back optimistic previews when read-only or rejected), and injects the "Codex Theme" panel into `settings.section`;
+  1. Reads and writes Host Config via `ctx.configForms` (using atomic `mutate` on reset for all 11 fields, rolling back optimistic previews when read-only or rejected), and injects the "Codex Theme" panel into `settings.section`;
   2. Composes color and typography overrides via `ctx.theme.overrideTokens`:
      - **Color derivation** (`derive.ts`): `surface` → background surface ladder, `ink` → text, borders, and interactive rgba states, `accent` → brand/button/highlight and business accent slots, `contrast` → secondary text (`--dsw-alias-label-secondary`), `diffAdded` / `diffRemoved` → success/error semantic tokens, `sidebar` → sidebar fill (derived from `ink`/`surface` when empty); `skill` is retained in preset data for the 6-swatch preview strip and does not participate in token derivation;
-     - **Typography overrides** (`fonts.ts`): shifts the `--dsw-font-*` size ladder relative to DSH defaults (`16px` UI / `13px` code) and sets `--dsh-content-font-size` and `--dsh-code-font-size`; overrides `--dsw-font-family`, `--ds-font-family-code`, and `--dsw-font-mono` only when non-`system`, leaving DSH-owned `--dsh-font-family-*` variables untouched; also resolves the workspace font stack (`resolveWorkspaceFontStack`);
-     - **Sidebar font & scaling** (`scale.ts`): injects a plugin-managed `<style>` sheet driven by `workspaceFont` and `workspaceFontSize - 14` for sidebar, workspace list, and portal font family and hardcoded px scaling, and aligns chat body/composer font-weight to `--dsw-font-base-16-font-weight` (`430`); cleaned up automatically on unload;
+     - **Typography overrides** (`fonts.ts`): shifts the `--dsw-font-*` size ladder relative to DSH defaults (`16px` UI / `13px` code) and sets `--dsh-content-font-size` and `--dsh-code-font-size`; overrides `--dsw-font-family`, `--ds-font-family-code`, and `--dsw-font-mono` only when the area's Latin or CJK choice is non-`system`, leaving DSH-owned `--dsh-font-family-*` variables untouched. Latin precedes CJK, and custom CJK precedes macOS system fonts; also resolves the workspace font stack (`resolveWorkspaceFontStack`);
+     - **Sidebar font & scaling** (`scale.ts`): injects a plugin-managed `<style>` sheet driven by Workspace/UI Latin and CJK choices and `workspaceFontSize - 14` for sidebar, workspace list, and portal font family and hardcoded px scaling, and aligns chat body/composer font-weight to `--dsw-font-base-16-font-weight` (`430`); cleaned up automatically on unload;
   3. The override layer applies per light/dark appearance, is decoupled from DSH's built-in theme preference, is unaffected by settings sync/reconnect fallbacks, and reacts immediately to the three-way appearance switch.
 
 The preset table `src/client/presets.ts` is generated by `scripts/build-presets.mjs` from the Codex theme configuration (a VS Code-style `colors`/`tokenColors` manifest). It is committed so builds do not depend on external files; regenerate with `node scripts/build-presets.mjs [path/to/codex-themes.json]` (or set `CODEX_THEMES_JSON`).
@@ -131,7 +131,7 @@ pnpm test            # runs scripts/verify.mjs after build: checks Host Config p
 │   ├── index.ts                # host: exports Config schema, hides auto settings page + font route
 │   ├── defaults.ts             # data model, defaults, and UI/workspace/code font candidate lists
 │   ├── fonts-route.ts          # installed-font enumeration (macOS system_profiler / Windows registry)
-│   ├── settings-schema.ts      # Schemastery volatile Config schema (8 fields)
+│   ├── settings-schema.ts      # Schemastery volatile Config schema (11 fields)
 │   └── client/
 │       ├── index.ts            # client entry: configForms sync, overrideTokens, slot registration
 │       ├── ThemePanel.tsx      # "Codex Theme" settings panel component

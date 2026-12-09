@@ -84,6 +84,16 @@
   font-weight: 430;
 }
 
+.codex-font-section h3 {
+  margin: 0;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
 /* ── 主题选择：下拉 + 6 段色带 ────────────────────────────────────── */
 .codex-theme-control {
   display: grid;
@@ -166,6 +176,7 @@
   appearance: none;
   -webkit-appearance: none;
   padding: 4px 32px 4px 10px;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 

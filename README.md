@@ -6,7 +6,7 @@
 
 Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex 主题配置（`codex-theme-v1`，含 Codex 默认配色与 80 款浅/深色预设）做成可在 DSH 中直接切换、可自定义字体的外观插件。
 
-> 本仓库基于 [Lxd-Ashe/dsh-codex-theme](https://github.com/Lxd-Ashe/dsh-codex-theme) 修改（当前版本 `v0.4.0`），新增对 DSH `0.2.2-rc.5`（Config Forms API）的适配、Windows 本机字体检测、独立工作区字体设置，并发布至 npm（`@yrt083/dsh-codex-theme`）以支持 DSH 内置一键更新。
+> 本仓库基于 [Lxd-Ashe/dsh-codex-theme](https://github.com/Lxd-Ashe/dsh-codex-theme) 修改（当前版本 `v0.5.0`），新增对 DSH `0.2.2-rc.5`（Config Forms API）的适配、Windows 本机字体检测、UI / 工作区 / 代码中英文字体分别设置，并发布至 npm（`@yrt083/dsh-codex-theme`）以支持 DSH 内置一键更新。
 
 ## 功能
 
@@ -14,10 +14,10 @@ Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex �
 - **外观三选一**：面板内可直接切换浅色 / 深色 / 跟随系统（与「设置 → 通用设置」的外观设置同步），不用跳出本插件。
 - **单主题下拉框**：一个下拉框跟随当前生效配色显示对应预设列表（每个预设带 6 段色带预览）；浅/深色选中预设分别记忆，切回该配色时自动恢复，切换即时生效。
 - **UI / 工作区 / 代码字体与字号自定义**：
-  - 独立设置 **UI 字体 / UI 字号**（默认 `16px`）、**工作区字体 / 工作区字号**（默认 `14px`，独立控制侧边栏与工作区列表）、**代码字体 / 代码字号**（默认 `13px`），字号支持 `9–32px`；
-  - 工作区字体可选 UI 字体或等宽字体，也可以选择「跟随 UI 字体」（选择等宽字体时会自动拼接中文无衬线回退链，避免 Windows 回落至宋体）；
-  - 字体下拉仅列出本机实际安装的候选字体，「系统默认」不覆盖 DSH 原生字体族；若已保存的字体在本机未安装（如跨设备同步），选项会保留并标注「未安装」。
-- **持久化与一键重置**：所有设置通过 DSH Config Forms 保存到当前 profile 的 `cordis.patch.yml`，重启后保持；支持一键原子重置全部 8 个配置项为默认值，只读或写入失败时自动回滚至 Host 已接受状态。
+  - UI、工作区与代码均可分别选择**英文字体、中文字体和字号**；字号默认分别为 `16px`、`14px`、`13px`，支持 `9–32px`，工作区独立控制侧边栏与工作区列表；
+  - 工作区英文字体可选 UI 字体或等宽字体；英文与中文均可独立选择「跟随 UI 字体」，两项都跟随时自然继承 UI 字体（等宽字体保留中文无衬线回退，避免 Windows 回落至宋体）；
+  - 字体检测成功且结果非空时，下拉仅列出已安装候选；检测失败或未发现候选时显示全部候选。英文与中文均选择「系统默认」时不覆盖 DSH 原生字体族，任一项自定义时会合成完整字体栈；已保存但不在非空检测结果中的字体会保留并标注「未安装」。
+- **持久化与一键重置**：所有设置通过 DSH Config Forms 保存到当前 profile 的 `cordis.patch.yml`，重启后保持；支持一键原子重置全部 11 个配置项为默认值，只读或写入失败时自动回滚至 Host 已接受状态。旧 profile 中 UI／工作区的中文字体选择会在内存中自动迁移至对应中文字段，英文字段恢复为 `system`；已有有效中文选择优先保留。编辑该区域任一字体选项时会原子保存迁移后的两个字段，确保重置中文字体持续生效。
 - **内置版本更新**：通过 npm（`@yrt083/dsh-codex-theme`）安装后，可直接在 DSH 侧边栏「插件」管理页检查新版本并一键更新。
 - **可随时停用**：在 DSH 侧边栏「插件」管理中禁用或卸载本插件，会自动释放 token 覆盖层与注入样式，立即回到 DSH 原生外观。
 
@@ -36,14 +36,14 @@ Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex �
 本插件是一个 DSH 双半插件（host + client）：
 
 - **Host 半侧**（`lib/index.js`）：
-  1. 导出基于 Schemastery 的 Host `Config`，8 个 `.volatile()` 字段（`lightPreset`、`darkPreset`、`uiFont`、`uiFontSize`、`workspaceFont`、`workspaceFontSize`、`codeFont`、`codeFontSize`）由 DSH 投影到以插件行 id `dsh-codex-theme` 为名的设置空间，并持久化到活动 profile 的 `cordis.patch.yml`；通过 `settings.configure({ auto: false }, ctx.fiber)` 隐藏自动生成的通用设置页，保留自定义面板；
+  1. 导出基于 Schemastery 的 Host `Config`，11 个 `.volatile()` 字段（`lightPreset`、`darkPreset`、`uiFont`、`uiCjkFont`、`uiFontSize`、`workspaceFont`、`workspaceCjkFont`、`workspaceFontSize`、`codeFont`、`codeCjkFont`、`codeFontSize`）由 DSH 投影到以插件行 id `dsh-codex-theme` 为名的设置空间，并持久化到活动 profile 的 `cordis.patch.yml`；三个 `*CjkFont` 默认均为 `system`，原有 `*Font` 字段表示英文字体。通过 `settings.configure({ auto: false }, ctx.fiber)` 隐藏自动生成的通用设置页，保留自定义面板；
   2. 注册本机字体枚举路由（`/api/dsh-codex-theme/fonts`），供外观面板过滤字体下拉，仅显示本机实际安装的候选字体。
 - **Client 半侧**（`lib/client.js`）：
-  1. 通过 `ctx.configForms` 读写 Host Config（重置时通过 `mutate` 原子提交全部 8 个字段，只读或传输失败时回滚本地预览），并在 `settings.section` 注入「Codex 主题」设置面板；
+  1. 通过 `ctx.configForms` 读写 Host Config（重置时通过 `mutate` 原子提交全部 11 个字段，只读或传输失败时回滚本地预览），并在 `settings.section` 注入「Codex 主题」设置面板；
   2. 通过 `ctx.theme.overrideTokens` 把所选预设与字体设置合成为 DSH 主题 token 覆盖层：
      - **颜色推导**（`derive.ts`）：`surface` → 背景表面阶梯，`ink` → 文本、边框及交互态 rgba，`accent` → 品牌/按钮/高亮及 business 强调槽位，`contrast` → 次级文本（`--dsw-alias-label-secondary`），`diffAdded` / `diffRemoved` → 成功/错误状态 token，`sidebar` → 侧边栏填充色（留空时由 `ink`/`surface` 自动派生）；`skill` 保留在预设数据中用于 6 段色带预览，不参与 token 推导；
-     - **排版覆盖**（`fonts.ts`）：按与原生基准（UI `16px` / 代码 `13px`）的差值整体平移 `--dsw-font-*` 阶梯，并接管 `--dsh-content-font-size` 与 `--dsh-code-font-size`；仅在非「系统默认」时覆盖 `--dsw-font-family`、`--ds-font-family-code`、`--dsw-font-mono`，保留 DSH 自有的 `--dsh-font-family-*` 变量；同时为工作区解析独立的字体栈（`resolveWorkspaceFontStack`）；
-     - **侧边栏字体与缩放**（`scale.ts`）：按 `workspaceFont` 与 `workspaceFontSize - 14` 注入受插件生命周期管理的样式表，控制侧边栏、工作区列表及弹层的字体与硬编码 px 字号缩放，并将聊天正文/输入框字重对齐至 `--dsw-font-base-16-font-weight`（`430`）；插件卸载时自动清理；
+     - **排版覆盖**（`fonts.ts`）：按与原生基准（UI `16px` / 代码 `13px`）的差值整体平移 `--dsw-font-*` 阶梯，并接管 `--dsh-content-font-size` 与 `--dsh-code-font-size`；仅在对应英文或中文字体非「系统默认」时覆盖 `--dsw-font-family`、`--ds-font-family-code`、`--dsw-font-mono`，保留 DSH 自有的 `--dsh-font-family-*` 变量。英文优先于中文，自定义中文优先于 macOS 系统字体；同时为工作区解析独立的字体栈（`resolveWorkspaceFontStack`）；
+     - **侧边栏字体与缩放**（`scale.ts`）：按工作区与 UI 的英中字体选择及 `workspaceFontSize - 14` 注入受插件生命周期管理的样式表，控制侧边栏、工作区列表及弹层的字体与硬编码 px 字号缩放，并将聊天正文/输入框字重对齐至 `--dsw-font-base-16-font-weight`（`430`）；插件卸载时自动清理；
   3. 覆盖层按「浅色 / 深色」各自生效，与 DSH 内置主题偏好解耦，不受设置同步/重连回退影响，外观三选一切换即时生效。
 
 主题预设表 `src/client/presets.ts` 由 `scripts/build-presets.mjs` 从 Codex 主题配置（VS Code 风格的 `colors`/`tokenColors` 清单）转换生成（已提交，构建不依赖外部文件；重新生成：`node scripts/build-presets.mjs [path/to/codex-themes.json]`，或通过环境变量 `CODEX_THEMES_JSON` 指定路径）。
@@ -131,7 +131,7 @@ pnpm test            # 构建后运行 scripts/verify.mjs：校验 Host Config �
 │   ├── index.ts                # host：导出 Config schema、隐藏自动设置页 + 字体枚举路由
 │   ├── defaults.ts             # 数据模型、默认值与 UI/工作区/代码字体候选清单
 │   ├── fonts-route.ts          # 本机字体枚举（macOS system_profiler / Windows 注册表）
-│   ├── settings-schema.ts      # Schemastery volatile Config schema（8 个字段）
+│   ├── settings-schema.ts      # Schemastery volatile Config schema（11 个字段）
 │   └── client/
 │       ├── index.ts            # client 入口：configForms 同步、overrideTokens 与 slot 注册
 │       ├── ThemePanel.tsx      # 「Codex 主题」设置面板组件

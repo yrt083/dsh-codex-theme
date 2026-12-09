@@ -8,6 +8,7 @@
  * 3. 在 DSH 设置页注册「Codex 主题」外观分区：主题选择 + 字体自定义。
  */
 import {
+  CJK_FONT_CANDIDATES,
   DEFAULT_DARK_KNOBS,
   DEFAULT_LIGHT_KNOBS,
   DEFAULT_SETTINGS,
@@ -35,12 +36,18 @@ const zh = {
   "appearance.light": "浅色",
   "appearance.dark": "深色",
   "appearance.system": "跟随系统",
-  "font.uiFamily": "UI 字体",
+  "font.uiTitle": "UI 字体",
+  "font.uiFamily": "UI 英文字体",
+  "font.uiCjkFamily": "UI 中文字体",
   "font.uiSize": "UI 字号",
-  "font.workspaceFamily": "工作区字体",
+  "font.workspaceTitle": "工作区字体",
+  "font.workspaceFamily": "工作区英文字体",
+  "font.workspaceCjkFamily": "工作区中文字体",
   "font.followUi": "跟随 UI 字体",
   "font.workspaceSize": "工作区字号",
-  "font.codeFamily": "代码字体",
+  "font.codeTitle": "代码字体",
+  "font.codeFamily": "代码英文字体",
+  "font.codeCjkFamily": "代码中文字体",
   "font.codeSize": "代码字号",
   "font.system": "系统默认",
   "font.unavailable": "{font}（未安装）",
@@ -58,12 +65,18 @@ const en = {
   "appearance.light": "Light",
   "appearance.dark": "Dark",
   "appearance.system": "Follow system",
-  "font.uiFamily": "Interface font",
+  "font.uiTitle": "UI fonts",
+  "font.uiFamily": "UI English font",
+  "font.uiCjkFamily": "UI Chinese font",
   "font.uiSize": "Interface size",
-  "font.workspaceFamily": "Workspace font",
+  "font.workspaceTitle": "Workspace fonts",
+  "font.workspaceFamily": "Workspace English font",
+  "font.workspaceCjkFamily": "Workspace Chinese font",
   "font.followUi": "Follow UI font",
   "font.workspaceSize": "Workspace size",
-  "font.codeFamily": "Code font",
+  "font.codeTitle": "Code fonts",
+  "font.codeFamily": "Code English font",
+  "font.codeCjkFamily": "Code Chinese font",
   "font.codeSize": "Code size",
   "font.system": "System default",
   "font.unavailable": "{font} (unavailable)",
@@ -135,7 +148,13 @@ export function apply(ctx: ThemeContext): void {
     // projects the merged snapshot to the DOM, including on plugin unload.
     release = ctx.theme.overrideTokens(OVERRIDE_SOURCE, composeOverrides(settings));
     // 侧边栏/工作区列表使用独立字体与字号
-    installScaleStyles(settings.workspaceFontSize - 14, settings.workspaceFont);
+    installScaleStyles(
+      settings.workspaceFontSize - 14,
+      settings.workspaceFont,
+      settings.workspaceCjkFont,
+      settings.uiFont,
+      settings.uiCjkFont,
+    );
   };
   const snapshotOf = (value: CodexSettings) => JSON.stringify(value);
   /** 当前生效配色（跟随系统时按系统解析）。 */
@@ -210,11 +229,25 @@ export function apply(ctx: ThemeContext): void {
     persist(() => form.set(field, index));
   };
 
-  const setFont = (field: "uiFont" | "uiFontSize" | "workspaceFont" | "workspaceFontSize" | "codeFont" | "codeFontSize", value: string | number) => {
+  const setFont = (field: "uiFont" | "uiCjkFont" | "uiFontSize" | "workspaceFont" | "workspaceCjkFont" | "workspaceFontSize" | "codeFont" | "codeCjkFont" | "codeFontSize", value: string | number) => {
     settings = { ...settings, [field]: value };
     syncStore();
     reapply();
-    persist(() => form.set(field, value));
+    persist(() => {
+      const raw = form.getSnapshot().value;
+      const latin = field === "uiFont" || field === "uiCjkFont" ? "uiFont"
+        : field === "workspaceFont" || field === "workspaceCjkFont" ? "workspaceFont" : undefined;
+      if (latin !== undefined && (CJK_FONT_CANDIDATES as readonly unknown[]).includes(raw?.[latin])) {
+        const cjk = latin === "uiFont" ? "uiCjkFont" : "workspaceCjkFont";
+        // Commit the migrated pair together: otherwise a CJK reset resurrects
+        // the legacy font, or changing Latin silently discards the CJK choice.
+        return form.mutate([
+          { op: "set", path: [latin], value: field === latin ? value : "system" },
+          { op: "set", path: [cjk], value: field === cjk ? value : sanitizeSettings(raw)[cjk] },
+        ]);
+      }
+      return form.set(field, value);
+    });
   };
 
   const resetTheme = () => {

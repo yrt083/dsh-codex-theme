@@ -36,16 +36,22 @@ export interface CodexSettings {
   lightPreset: number;
   /** 深色主题预设索引（DARK_PRESETS） */
   darkPreset: number;
-  /** UI 字体族名（system = 不覆盖） */
+  /** UI 英文字体族名（system = 不覆盖） */
   uiFont: string;
+  /** UI 中文字体族名（system = 不覆盖） */
+  uiCjkFont: string;
   /** UI 基准字号（DSH 原生基准 16） */
   uiFontSize: number;
-  /** 工作区/侧边栏字体族名（system = 跟随 UI 字体） */
+  /** 工作区/侧边栏英文字体族名（system = 跟随 UI 字体） */
   workspaceFont: string;
+  /** 工作区/侧边栏中文字体族名（system = 跟随 UI 中文字体） */
+  workspaceCjkFont: string;
   /** 工作区/侧边栏基准字号（DSH 原生基准 14，独立于 UI 字号） */
   workspaceFontSize: number;
-  /** 代码字体族名（system = 不覆盖） */
+  /** 代码英文字体族名（system = 不覆盖） */
   codeFont: string;
+  /** 代码中文字体族名（system = 不覆盖） */
+  codeCjkFont: string;
   /** 代码基准字号（DSH 原生基准 13） */
   codeFontSize: number;
 }
@@ -76,33 +82,30 @@ export const DEFAULT_SETTINGS: Readonly<CodexSettings> = Object.freeze({
   lightPreset: 0,
   darkPreset: 0,
   uiFont: "system",
+  uiCjkFont: "system",
   uiFontSize: 16,
   workspaceFont: "system",
+  workspaceCjkFont: "system",
   workspaceFontSize: 14,
   codeFont: "system",
+  codeCjkFont: "system",
   codeFontSize: 13,
 });
 
-/** UI 字体候选（按本机安装情况动态过滤显示）。 */
-export const UI_FONT_CANDIDATES = [
+/** UI 英文字体候选（按本机安装情况动态过滤显示）。 */
+export const UI_LATIN_FONT_CANDIDATES = [
   "Segoe UI",
-  "Microsoft YaHei",
-  "Microsoft YaHei UI",
-  "PingFang SC",
-  "Hiragino Sans GB",
   "Helvetica Neue",
   "Avenir Next",
   "Gill Sans",
   "Futura",
   "Optima",
   "Baskerville",
-  "Songti SC",
-  "STHeiti",
   "Times New Roman",
 ] as const;
 
-/** 代码字体候选（按本机安装情况动态过滤显示）。 */
-export const CODE_FONT_CANDIDATES = [
+/** 代码英文字体候选（按本机安装情况动态过滤显示）。 */
+export const CODE_LATIN_FONT_CANDIDATES = [
   "Consolas",
   "Cascadia Mono",
   "SF Mono",
@@ -119,11 +122,43 @@ export const CODE_FONT_CANDIDATES = [
   "Andale Mono",
 ] as const;
 
-/** 工作区字体候选（UI 与代码字体的并集）。 */
-export const WORKSPACE_FONT_CANDIDATES = [...new Set([...UI_FONT_CANDIDATES, ...CODE_FONT_CANDIDATES])];
+/** 工作区英文字体候选（UI 与代码英文字体的并集）。 */
+export const WORKSPACE_LATIN_FONT_CANDIDATES = [...new Set([...UI_LATIN_FONT_CANDIDATES, ...CODE_LATIN_FONT_CANDIDATES])];
 
-/** 设置节校验允许的全部字体 id（候选并集 + system）。 */
-export const FONT_IDS = ["system", ...WORKSPACE_FONT_CANDIDATES] as const;
+/** 三个区域共用的中文字体候选。 */
+export const CJK_FONT_CANDIDATES = [
+  "Microsoft YaHei",
+  "Microsoft YaHei UI",
+  "PingFang SC",
+  "Hiragino Sans GB",
+  "Songti SC",
+  "STHeiti",
+  "Noto Sans SC",
+  "Source Han Sans SC",
+  "Noto Serif SC",
+  "Source Han Serif SC",
+  "LXGW WenKai",
+  "HarmonyOS Sans SC",
+  "MiSans",
+  "SimSun",
+  "SimHei",
+  "KaiTi",
+  "FangSong",
+] as const;
+
+export const ALL_FONT_CANDIDATES = [...new Set([...WORKSPACE_LATIN_FONT_CANDIDATES, ...CJK_FONT_CANDIDATES])];
+
+/** 分区域/语言校验，system 保持默认或跟随 UI。 */
+export const UI_LATIN_FONT_IDS = ["system", ...UI_LATIN_FONT_CANDIDATES] as const;
+export const WORKSPACE_LATIN_FONT_IDS = ["system", ...WORKSPACE_LATIN_FONT_CANDIDATES] as const;
+export const CODE_LATIN_FONT_IDS = ["system", ...CODE_LATIN_FONT_CANDIDATES] as const;
+export const CJK_FONT_IDS = ["system", ...CJK_FONT_CANDIDATES] as const;
+
+/** 保留原候选清单导出名；新的校验与面板使用分语言清单。 */
+export const UI_FONT_CANDIDATES = [...UI_LATIN_FONT_CANDIDATES, ...CJK_FONT_CANDIDATES];
+export const CODE_FONT_CANDIDATES = CODE_LATIN_FONT_CANDIDATES;
+export const WORKSPACE_FONT_CANDIDATES = ALL_FONT_CANDIDATES;
+export const FONT_IDS = ["system", ...ALL_FONT_CANDIDATES] as const;
 
 export const SETTINGS_NAMESPACE = "dsh-codex-theme";
 export const OVERRIDE_SOURCE = "dsh-codex-theme";

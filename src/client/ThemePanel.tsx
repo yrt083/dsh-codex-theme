@@ -5,7 +5,15 @@
  * 用户不再编辑颜色，只能选择主题预设与调整字体样式。
  */
 import { useMemo, useEffect, useState } from "react";
-import { CODE_FONT_CANDIDATES, UI_FONT_CANDIDATES, WORKSPACE_FONT_CANDIDATES, type ModeKnobs } from "../defaults.js";
+import {
+  ALL_FONT_CANDIDATES,
+  CJK_FONT_CANDIDATES,
+  CODE_LATIN_FONT_CANDIDATES,
+  UI_LATIN_FONT_CANDIDATES,
+  WORKSPACE_LATIN_FONT_CANDIDATES,
+  type CodexSettings,
+  type ModeKnobs,
+} from "../defaults.js";
 import { DARK_PRESETS, LIGHT_PRESETS } from "./presets.js";
 import type { ColorScheme, ThemePreference } from "./store.js";
 import panelCss from "./panel.css";
@@ -36,19 +44,8 @@ export interface PanelProps {
   useStore: <T>(selector: (state: { settings: unknown; scheme: string; preference: string }) => T) => T;
   setThemePreset: (mode: "light" | "dark", index: number) => void;
   setAppearance: (preference: ThemePreference) => void;
-  setFont: (field: "uiFont" | "uiFontSize" | "workspaceFont" | "workspaceFontSize" | "codeFont" | "codeFontSize", value: string | number) => void;
+  setFont: (field: "uiFont" | "uiCjkFont" | "uiFontSize" | "workspaceFont" | "workspaceCjkFont" | "workspaceFontSize" | "codeFont" | "codeCjkFont" | "codeFontSize", value: string | number) => void;
   resetTheme: () => void;
-}
-
-interface SettingsView {
-  lightPreset: number;
-  darkPreset: number;
-  uiFont: string;
-  uiFontSize: number;
-  workspaceFont: string;
-  workspaceFontSize: number;
-  codeFont: string;
-  codeFontSize: number;
 }
 
 /** 通过 host 路由拉取本机已安装字体（document.fonts.check 无法区分缺失字体）。 */
@@ -56,7 +53,7 @@ function useInstalledFonts(): string[] | null {
   const [installed, setInstalled] = useState<string[] | null>(null);
   useEffect(() => {
     let alive = true;
-    const all = [...WORKSPACE_FONT_CANDIDATES];
+    const all = [...ALL_FONT_CANDIDATES];
     fetch(FONTS_ROUTE)
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
       .then((data: unknown) => {
@@ -215,7 +212,7 @@ function NumberRow({
 
 /** 面板主体：外观三选一 + 单主题下拉（跟随当前配色）+ 字体自定义。 */
 export function ThemePanel({ t, useStore, setThemePreset, setAppearance, setFont, resetTheme }: PanelProps) {
-  const settings = useStore((state) => state.settings) as SettingsView;
+  const settings = useStore((state) => state.settings) as CodexSettings;
   const scheme = useStore((state) => state.scheme) as ColorScheme;
   const preference = useStore((state) => state.preference) as ThemePreference;
 
@@ -223,19 +220,28 @@ export function ThemePanel({ t, useStore, setThemePreset, setAppearance, setFont
 
   const uiFontOptions = useMemo(() => {
     const visible =
-      installedFonts === null ? [...UI_FONT_CANDIDATES] : UI_FONT_CANDIDATES.filter((family) => installedFonts.includes(family));
+      installedFonts === null ? [...UI_LATIN_FONT_CANDIDATES] : UI_LATIN_FONT_CANDIDATES.filter((family) => installedFonts.includes(family));
     return [{ id: "system", label: t("font.system") }, ...visible.map((family) => ({ id: family, label: family }))];
   }, [installedFonts, t]);
   const workspaceFontOptions = useMemo(() => {
     const visible =
-      installedFonts === null ? [...WORKSPACE_FONT_CANDIDATES] : WORKSPACE_FONT_CANDIDATES.filter((family) => installedFonts.includes(family));
+      installedFonts === null ? [...WORKSPACE_LATIN_FONT_CANDIDATES] : WORKSPACE_LATIN_FONT_CANDIDATES.filter((family) => installedFonts.includes(family));
     return [{ id: "system", label: t("font.followUi") }, ...visible.map((family) => ({ id: family, label: family }))];
   }, [installedFonts, t]);
   const codeFontOptions = useMemo(() => {
     const visible =
-      installedFonts === null ? [...CODE_FONT_CANDIDATES] : CODE_FONT_CANDIDATES.filter((family) => installedFonts.includes(family));
+      installedFonts === null ? [...CODE_LATIN_FONT_CANDIDATES] : CODE_LATIN_FONT_CANDIDATES.filter((family) => installedFonts.includes(family));
     return [{ id: "system", label: t("font.system") }, ...visible.map((family) => ({ id: family, label: family }))];
   }, [installedFonts, t]);
+  const cjkFontOptions = useMemo(() => {
+    const visible =
+      installedFonts === null ? [...CJK_FONT_CANDIDATES] : CJK_FONT_CANDIDATES.filter((family) => installedFonts.includes(family));
+    return [{ id: "system", label: t("font.system") }, ...visible.map((family) => ({ id: family, label: family }))];
+  }, [installedFonts, t]);
+  const workspaceCjkFontOptions = useMemo(
+    () => cjkFontOptions.map((option) => option.id === "system" ? { ...option, label: t("font.followUi") } : option),
+    [cjkFontOptions, t],
+  );
   /** 当前选中字体若未安装（如设置从别的机器同步而来），保留该选项以便回退。 */
   const withCurrent = (options: readonly { id: string; label: string }[], current: string) =>
     current === "system" || options.some((option) => option.id === current)
@@ -286,14 +292,26 @@ export function ThemePanel({ t, useStore, setThemePreset, setAppearance, setFont
         />
       </div>
 
-      <div className="codex-card">
+      <section className="codex-card codex-font-section" aria-labelledby="codex-ui-font-title">
+        <h3 id="codex-ui-font-title">{t("font.uiTitle")}</h3>
         <SelectRow id="codex-ui-font" label={t("font.uiFamily")} value={settings.uiFont} options={withCurrent(uiFontOptions, settings.uiFont)} onChange={(v) => setFont("uiFont", v)} />
+        <SelectRow id="codex-ui-cjk-font" label={t("font.uiCjkFamily")} value={settings.uiCjkFont} options={withCurrent(cjkFontOptions, settings.uiCjkFont)} onChange={(v) => setFont("uiCjkFont", v)} />
         <NumberRow id="codex-ui-font-size" label={t("font.uiSize")} value={settings.uiFontSize} min={9} max={32} unit="px" onChange={(v) => setFont("uiFontSize", v)} />
+      </section>
+
+      <section className="codex-card codex-font-section" aria-labelledby="codex-workspace-font-title">
+        <h3 id="codex-workspace-font-title">{t("font.workspaceTitle")}</h3>
         <SelectRow id="codex-workspace-font" label={t("font.workspaceFamily")} value={settings.workspaceFont} options={withCurrent(workspaceFontOptions, settings.workspaceFont)} onChange={(v) => setFont("workspaceFont", v)} />
+        <SelectRow id="codex-workspace-cjk-font" label={t("font.workspaceCjkFamily")} value={settings.workspaceCjkFont} options={withCurrent(workspaceCjkFontOptions, settings.workspaceCjkFont)} onChange={(v) => setFont("workspaceCjkFont", v)} />
         <NumberRow id="codex-workspace-font-size" label={t("font.workspaceSize")} value={settings.workspaceFontSize} min={9} max={32} unit="px" onChange={(v) => setFont("workspaceFontSize", v)} />
+      </section>
+
+      <section className="codex-card codex-font-section" aria-labelledby="codex-code-font-title">
+        <h3 id="codex-code-font-title">{t("font.codeTitle")}</h3>
         <SelectRow id="codex-code-font" label={t("font.codeFamily")} value={settings.codeFont} options={withCurrent(codeFontOptions, settings.codeFont)} onChange={(v) => setFont("codeFont", v)} />
+        <SelectRow id="codex-code-cjk-font" label={t("font.codeCjkFamily")} value={settings.codeCjkFont} options={withCurrent(cjkFontOptions, settings.codeCjkFont)} onChange={(v) => setFont("codeCjkFont", v)} />
         <NumberRow id="codex-code-font-size" label={t("font.codeSize")} value={settings.codeFontSize} min={9} max={32} unit="px" onChange={(v) => setFont("codeFontSize", v)} />
-      </div>
+      </section>
 
       <p className="codex-hint">{t("hint.live")}</p>
     </div>

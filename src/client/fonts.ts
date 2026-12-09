@@ -8,65 +8,60 @@
  * - 字号：按与 DSH 原生基准的差值（ui 基准 16px、代码基准 13px）整体平移
  *   全部 `--dsw-font-*` 阶梯 token，delta 为 0 时输出即为原生值。
  */
+import { CODE_LATIN_FONT_IDS } from "../defaults.js";
+
 /** 字体相关设置子集（buildTypographyOverrides 的入参）。 */
 export interface FontSettings {
   uiFont: string;
+  uiCjkFont: string;
   uiFontSize: number;
   codeFont: string;
+  codeCjkFont: string;
   codeFontSize: number;
 }
 
 const SANS_FALLBACK = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif';
-
-/** UI 字体栈（候选族名 → 完整 stack）。 */
-const UI_FONT_STACKS: Record<string, string> = {
-  "Segoe UI": `"Segoe UI", ${SANS_FALLBACK}`,
-  "Microsoft YaHei": `"Microsoft YaHei", ${SANS_FALLBACK}`,
-  "Microsoft YaHei UI": `"Microsoft YaHei UI", ${SANS_FALLBACK}`,
-  "PingFang SC": '"PingFang SC", "Hiragino Sans GB", -apple-system, "Microsoft YaHei", Arial, sans-serif',
-  "Hiragino Sans GB": '"Hiragino Sans GB", "PingFang SC", -apple-system, "Microsoft YaHei", Arial, sans-serif',
-  "Helvetica Neue": '"Helvetica Neue", Helvetica, Arial, -apple-system, "PingFang SC", sans-serif',
-  "Avenir Next": '"Avenir Next", Avenir, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif',
-  "Gill Sans": '"Gill Sans", "Helvetica Neue", -apple-system, "PingFang SC", sans-serif',
-  Futura: 'Futura, "Helvetica Neue", -apple-system, "PingFang SC", sans-serif',
-  Optima: 'Optima, "Helvetica Neue", -apple-system, "PingFang SC", sans-serif',
-  Baskerville: 'Baskerville, "Songti SC", "Times New Roman", serif',
-  "Songti SC": '"Songti SC", STSong, Baskerville, "Times New Roman", serif',
-  STHeiti: '"STHeiti", "Hiragino Sans GB", "PingFang SC", sans-serif',
-  "Times New Roman": '"Times New Roman", "Songti SC", Times, serif',
-};
-
+const SERIF_FALLBACK = '"Songti SC", "Times New Roman", Times, serif';
 const MONO_FALLBACK = 'Menlo, Monaco, Consolas, "Liberation Mono", monospace';
+const WORKSPACE_MONO_FALLBACK = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
+const SYSTEM_LATIN_SANS = '"Segoe UI", "Helvetica Neue", Arial';
+const SYSTEM_LATIN_MONO = '"SF Mono", Menlo, Consolas, "Cascadia Mono"';
 
-/** 代码字体栈（候选族名 → 完整 stack）。 */
-const CODE_FONT_STACKS: Record<string, string> = {
-  "SF Mono": `"SF Mono", ${MONO_FALLBACK}`,
-  Menlo: `Menlo, Monaco, "SF Mono", Consolas, monospace`,
-  Monaco: `Monaco, Menlo, "SF Mono", Consolas, monospace`,
-  "Maple Mono": `"Maple Mono", "JetBrains Mono", ${MONO_FALLBACK}`,
-  "0xProto Nerd Font Mono": `"0xProto Nerd Font Mono", "Symbols Nerd Font Mono", ${MONO_FALLBACK}`,
-  "Google Sans Code": `"Google Sans Code", ${MONO_FALLBACK}`,
-  "JetBrains Mono": `"JetBrains Mono", ${MONO_FALLBACK}`,
-  "Fira Code": `"Fira Code", ${MONO_FALLBACK}`,
-  "Cascadia Code": `"Cascadia Code", ${MONO_FALLBACK}`,
-  "Cascadia Mono": `"Cascadia Mono", ${MONO_FALLBACK}`,
-  Consolas: `Consolas, ${MONO_FALLBACK}`,
-  "Courier New": `"Courier New", "PT Mono", monospace`,
-  "PT Mono": `"PT Mono", "Courier New", monospace`,
-  "Andale Mono": `"Andale Mono", ${MONO_FALLBACK}`,
-};
-
-/** 工作区等宽字体优先使用中文无衬线回退，避免 Windows 回落到宋体。 */
-export function resolveWorkspaceFontStack(font: string): string | undefined {
-  if (font === "system") return undefined;
-  if (Object.hasOwn(UI_FONT_STACKS, font)) return UI_FONT_STACKS[font];
-
+/** CSS 字符串转义：族名不能终止引号或注入样式声明。 */
+function quoteFamily(font: string): string {
   const escaped = font.replace(/["\\\x00-\x1f\x7f]/g, (char) => `\\${char.charCodeAt(0).toString(16)} `);
-  const family = `"${escaped}"`;
-  if (Object.hasOwn(CODE_FONT_STACKS, font)) {
-    return `${family}, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace`;
-  }
-  return `${family}, ${SANS_FALLBACK}`;
+  return `"${escaped}"`;
+}
+
+/** 英文在中文前，自定义中文在 macOS 系统字体前。 */
+function buildFontStack(latin: string, cjk: string, area: "ui" | "workspace" | "code"): string {
+  const mono = area === "code" || area === "workspace" && latin !== "system" && (CODE_LATIN_FONT_IDS as readonly string[]).includes(latin);
+  const fallback = mono
+    ? area === "workspace" ? WORKSPACE_MONO_FALLBACK : MONO_FALLBACK
+    : latin === "Baskerville" || latin === "Times New Roman" ? SERIF_FALLBACK : SANS_FALLBACK;
+  const families = latin === "system" ? (area === "code" ? SYSTEM_LATIN_MONO : SYSTEM_LATIN_SANS).split(", ") : [quoteFamily(latin)];
+  if (cjk !== "system") families.push(quoteFamily(cjk));
+  families.push(...fallback.split(", "));
+  const seen = new Set<string>();
+  return families.filter((family) => {
+    const key = family.replace(/^"|"$/g, "").toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).join(", ");
+}
+
+/** 两槽均跟随 UI 时不注入字体；单槽跟随时继承对应 UI 选择。 */
+export function resolveWorkspaceFontStack(
+  workspaceFont: string,
+  workspaceCjkFont = "system",
+  uiFont = "system",
+  uiCjkFont = "system",
+): string | undefined {
+  if (workspaceFont === "system" && workspaceCjkFont === "system") return undefined;
+  const latin = workspaceFont === "system" ? uiFont : workspaceFont;
+  const cjk = workspaceCjkFont === "system" ? uiCjkFont : workspaceCjkFont;
+  return buildFontStack(latin, cjk, "workspace");
 }
 
 function scaled(value: number, delta: number): number {
@@ -171,12 +166,12 @@ export function buildTypographyOverrides(
   // 变量驱动：接管为 UI 字号，与 markdown-base 覆盖保持一致。
   pairs["--dsh-content-font-size"] = same(`${settings.uiFontSize}px`);
   pairs["--dsh-code-font-size"] = same(`${settings.codeFontSize}px`);
-  if (settings.uiFont !== "system") {
-    const stack = UI_FONT_STACKS[settings.uiFont] ?? `"${settings.uiFont}", ${SANS_FALLBACK}`;
+  if (settings.uiFont !== "system" || settings.uiCjkFont !== "system") {
+    const stack = buildFontStack(settings.uiFont, settings.uiCjkFont, "ui");
     pairs["--dsw-font-family"] = same(stack);
   }
-  if (settings.codeFont !== "system") {
-    const stack = CODE_FONT_STACKS[settings.codeFont] ?? `"${settings.codeFont}", ${MONO_FALLBACK}`;
+  if (settings.codeFont !== "system" || settings.codeCjkFont !== "system") {
+    const stack = buildFontStack(settings.codeFont, settings.codeCjkFont, "code");
     pairs["--ds-font-family-code"] = same(stack);
     pairs["--dsw-font-mono"] = same(stack);
   }

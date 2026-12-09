@@ -12,9 +12,12 @@ export const Config = z.object({
   lightPreset: z.number().default(DEFAULT_SETTINGS.lightPreset).volatile(),
   darkPreset: z.number().default(DEFAULT_SETTINGS.darkPreset).volatile(),
   uiFont: z.string().default(DEFAULT_SETTINGS.uiFont).volatile(),
+  uiCjkFont: z.string().default(DEFAULT_SETTINGS.uiCjkFont).volatile(),
   uiFontSize: z.number().default(DEFAULT_SETTINGS.uiFontSize).volatile(),
   workspaceFont: z.string().default(DEFAULT_SETTINGS.workspaceFont).volatile(),
+  workspaceCjkFont: z.string().default(DEFAULT_SETTINGS.workspaceCjkFont).volatile(),
   workspaceFontSize: z.number().default(DEFAULT_SETTINGS.workspaceFontSize).volatile(),
   codeFont: z.string().default(DEFAULT_SETTINGS.codeFont).volatile(),
+  codeCjkFont: z.string().default(DEFAULT_SETTINGS.codeCjkFont).volatile(),
   codeFontSize: z.number().default(DEFAULT_SETTINGS.codeFontSize).volatile(),
 });

@@ -54,9 +54,15 @@ const SCALE_CSS_ID = "dsh-codex-theme/scale";
 const SIDEBAR = '[data-slot="sidebar"]';
 
 /** 组装缩放样式表（wsDelta = workspaceFontSize - 14）。 */
-export function buildScaleCss(wsDelta: number, workspaceFont = "system"): string {
+export function buildScaleCss(
+  wsDelta: number,
+  workspaceFont = "system",
+  workspaceCjkFont = "system",
+  uiFont = "system",
+  uiCjkFont = "system",
+): string {
   const lines: string[] = [];
-  const stack = resolveWorkspaceFontStack(workspaceFont);
+  const stack = resolveWorkspaceFontStack(workspaceFont, workspaceCjkFont, uiFont, uiCjkFont);
   const family = stack === undefined ? undefined : `font-family:${stack}!important`;
   if (family !== undefined) {
     lines.push(`${SIDEBAR},${SIDEBAR} button,${SIDEBAR} input,${SIDEBAR} select,${SIDEBAR} textarea{${family}}`);
@@ -86,10 +92,16 @@ export function buildScaleCss(wsDelta: number, workspaceFont = "system"): string
 }
 
 /** 注入/更新缩放样式表（单 style 标签，随 delta 与字体重建）。 */
-export function installScaleStyles(wsDelta: number, workspaceFont = "system"): void {
+export function installScaleStyles(
+  wsDelta: number,
+  workspaceFont = "system",
+  workspaceCjkFont = "system",
+  uiFont = "system",
+  uiCjkFont = "system",
+): void {
   if (typeof document === "undefined") return;
   const existing = document.querySelector(`style[data-plugin-css="${SCALE_CSS_ID}"]`);
-  const css = buildScaleCss(wsDelta, workspaceFont);
+  const css = buildScaleCss(wsDelta, workspaceFont, workspaceCjkFont, uiFont, uiCjkFont);
   if (existing !== null) {
     existing.textContent = css;
     return;
