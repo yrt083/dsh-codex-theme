@@ -95,6 +95,7 @@ export const DEFAULT_SETTINGS: Readonly<CodexSettings> = Object.freeze({
 /** UI 英文字体候选（按本机安装情况动态过滤显示）。 */
 export const UI_LATIN_FONT_CANDIDATES = [
   "Segoe UI",
+  "Inter",
   "Helvetica Neue",
   "Avenir Next",
   "Gill Sans",
@@ -112,6 +113,7 @@ export const CODE_LATIN_FONT_CANDIDATES = [
   "Menlo",
   "Monaco",
   "Maple Mono",
+  "Maple Mono NF CN",
   "0xProto Nerd Font Mono",
   "Google Sans Code",
   "JetBrains Mono",
@@ -140,6 +142,7 @@ export const CJK_FONT_CANDIDATES = [
   "LXGW WenKai",
   "HarmonyOS Sans SC",
   "MiSans",
+  "Sarasa Mono SC",
   "SimSun",
   "SimHei",
   "KaiTi",

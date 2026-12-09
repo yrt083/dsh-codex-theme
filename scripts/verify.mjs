@@ -699,10 +699,11 @@ const profiler = faces => JSON.stringify({ SPFontsDataType: [
 // Include all candidates, with actual PostScript aliases where family and face
 // names differ. Test each face alone so another installed face cannot mask it.
 const macFaces = {
-  'Segoe UI': 'SegoeUI', 'Helvetica Neue': 'HelveticaNeue', 'Avenir Next': 'AvenirNext-Regular',
+  'Segoe UI': 'SegoeUI', Inter: 'Inter-Regular', 'Helvetica Neue': 'HelveticaNeue', 'Avenir Next': 'AvenirNext-Regular',
   'Gill Sans': 'GillSans', Futura: 'Futura-Medium', Optima: 'Optima-Regular', Baskerville: 'Baskerville',
   'Times New Roman': 'TimesNewRomanPSMT', Consolas: 'Consolas', 'Cascadia Mono': 'CascadiaMono-Regular',
-  'SF Mono': 'SFMono-Regular', Menlo: 'Menlo-Regular', Monaco: 'Monaco', 'Maple Mono': 'MapleMono-Normal-Regular',
+  'SF Mono': 'SFMono-Regular', Menlo: 'Menlo-Regular', Monaco: 'Monaco',
+  'Maple Mono': 'MapleMono-Normal-Regular', 'Maple Mono NF CN': 'MapleMono-NF-CN-Regular',
   '0xProto Nerd Font Mono': '0xProtoNFM-Regular', 'Google Sans Code': 'GoogleSansCode-Regular',
   'JetBrains Mono': 'JetBrainsMono-Regular', 'Fira Code': 'FiraCode-Regular', 'Cascadia Code': 'CascadiaCode-Regular',
   'Courier New': 'CourierNewPSMT', 'PT Mono': 'PTMono-Regular', 'Andale Mono': 'AndaleMono',
@@ -712,6 +713,7 @@ const macFaces = {
   'Noto Sans SC': 'NotoSansSC-Regular', 'Source Han Sans SC': 'SourceHanSansSC-Regular',
   'Noto Serif SC': 'NotoSerifSC-Regular', 'Source Han Serif SC': 'SourceHanSerifSC-Regular',
   'LXGW WenKai': 'LXGWWenKai-Regular', 'HarmonyOS Sans SC': 'HarmonyOS_Sans_SC_Regular', MiSans: 'MiSans-Regular',
+  'Sarasa Mono SC': 'SarasaMonoSC-Regular',
   SimSun: 'SimSun', SimHei: 'SimHei', KaiTi: 'KaiTi', FangSong: 'FangSong',
 };
 assert.deepEqual(Object.keys(macFaces).sort(), [...ALL_FONT_CANDIDATES].sort(), 'mock faces cover every Latin/CJK candidate');
@@ -786,6 +788,7 @@ for (const platform of ['win32', 'darwin']) {
     'SimSun-ExtB', 'SimSun-ExtG', '宋体-ExtB', 'Segoe UI Emoji', 'Segoe UI Symbol',
     'Segoe UI Variable', 'Noto Sans SC UI', 'Source Han Sans SC HW', 'LXGW WenKai Mono',
     'MiSans Latin', 'Maple Mono NF', 'JetBrains Mono NL', 'Unrelated SimSun',
+    'Inter Display', 'Inter Variable', 'Sarasa Mono Slab SC', 'Sarasa Gothic SC',
   ]) {
     const mock = mockFontRoute(platform);
     mock.stdout = platform === 'win32' ? registry([[name, 'simsunb.ttf']]) : profiler([`${name}-Regular`]);

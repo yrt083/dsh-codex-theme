@@ -25,6 +25,7 @@ function faces(...names: string[]): RegExp {
 /** 候选 CSS 族名 → macOS PostScript / Windows registry family aliases。 */
 const MATCHERS: Readonly<Record<string, RegExp>> = {
   "Segoe UI": faces("Segoe UI"),
+  Inter: faces("Inter"),
   // Windows' msyh TTC files contain both the text and UI family; localized
   // registry display names may not include the English CSS family name.
   "Microsoft YaHei": faces("Microsoft YaHei", "Microsoft YaHei UI", "微软雅黑", "微软雅黑 UI"),
@@ -46,6 +47,7 @@ const MATCHERS: Readonly<Record<string, RegExp>> = {
   "LXGW WenKai": faces("LXGW WenKai", "霞鹜文楷"),
   "HarmonyOS Sans SC": faces("HarmonyOS Sans SC"),
   MiSans: faces("MiSans"),
+  "Sarasa Mono SC": faces("Sarasa Mono SC", "更纱黑体 Mono SC"),
   SimSun: faces("SimSun", "宋体"),
   SimHei: faces("SimHei", "黑体"),
   KaiTi: faces("KaiTi", "楷体"),
@@ -55,6 +57,7 @@ const MATCHERS: Readonly<Record<string, RegExp>> = {
   Menlo: faces("Menlo"),
   Monaco: faces("Monaco"),
   "Maple Mono": faces("Maple Mono"),
+  "Maple Mono NF CN": faces("Maple Mono NF CN"),
   "0xProto Nerd Font Mono": faces("0xProto Nerd Font Mono", "0xProtoNFM"),
   "JetBrains Mono": faces("JetBrains Mono"),
   "Fira Code": faces("Fira Code"),

@@ -6,7 +6,7 @@
 
 Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex 主题配置（`codex-theme-v1`，含 Codex 默认配色与 80 款浅/深色预设）做成可在 DSH 中直接切换、可自定义字体的外观插件。
 
-> 本仓库基于 [Lxd-Ashe/dsh-codex-theme](https://github.com/Lxd-Ashe/dsh-codex-theme) 修改（当前版本 `v0.5.0`），新增对 DSH `0.2.2-rc.5`（Config Forms API）的适配、Windows 本机字体检测、UI / 工作区 / 代码中英文字体分别设置，并发布至 npm（`@yrt083/dsh-codex-theme`）以支持 DSH 内置一键更新。
+> 本仓库基于 [Lxd-Ashe/dsh-codex-theme](https://github.com/Lxd-Ashe/dsh-codex-theme) 修改（当前版本 `v0.5.1`），新增对 DSH `0.2.2-rc.5`（Config Forms API）的适配、Windows 本机字体检测、UI / 工作区 / 代码中英文字体分别设置，并发布至 npm（`@yrt083/dsh-codex-theme`）以支持 DSH 内置一键更新。
 
 ## 功能
 
@@ -57,7 +57,7 @@ Codex 主题外观插件 for DeepSeek Harness（DSH）`0.2.2-rc.5`：把 Codex �
 - **本机字体检测**：
   - macOS 通过 `system_profiler SPFontsDataType -json` 检测（如 PingFang SC、SF Mono、Menlo、Monaco 等）；
   - Windows 通过 `HKLM` / `HKCU` 的 `Windows NT\CurrentVersion\Fonts` 注册表检测（包含 Segoe UI、Microsoft YaHei / Microsoft YaHei UI、Consolas、Cascadia Mono / Code 等）；
-  - 同时支持 JetBrains Mono、Fira Code、Maple Mono、0xProto Nerd Font Mono、Google Sans Code 等常见开发字体；
+  - 同时支持 Inter、JetBrains Mono、Fira Code、Maple Mono / Maple Mono NF CN、Sarasa Mono SC、0xProto Nerd Font Mono、Google Sans Code 等常见开发与排版字体；
   - 检测成功结果缓存 10 分钟；失败时不缓存以便下次重试，检测失败、结果为空或不支持的平台会回退为显示全部候选字体；
 - **渲染与缩放说明**：DSH `ui-layout` 统一呈现 `theme.overrideTokens` 的合并结果，插件不再直接改写 body 主题样式。侧边栏缩放类名按 `0.2.2-rc.5` 核实；其他版本若发生 CSS Modules 哈希变化，仅影响侧边栏字号缩放，不影响主题配色与正文/代码字号。
 

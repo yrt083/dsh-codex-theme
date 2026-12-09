@@ -6,7 +6,7 @@ English | [中文](README.md)
 
 A Codex theme appearance plugin for DeepSeek Harness (DSH) `0.2.2-rc.5`: turns the Codex theme configuration (`codex-theme-v1`, including the default Codex palette plus 80 light/dark presets) into a switchable, font-customizable appearance plugin for DSH.
 
-> This fork (`v0.5.0`) is based on [Lxd-Ashe/dsh-codex-theme](https://github.com/Lxd-Ashe/dsh-codex-theme) and adds compatibility with DSH `0.2.2-rc.5` (Config Forms API), Windows installed-font detection, separate English/Chinese font customization for UI, Workspace, and Code, and npm publishing (`@yrt083/dsh-codex-theme`) for built-in updates in DSH.
+> This fork (`v0.5.1`) is based on [Lxd-Ashe/dsh-codex-theme](https://github.com/Lxd-Ashe/dsh-codex-theme) and adds compatibility with DSH `0.2.2-rc.5` (Config Forms API), Windows installed-font detection, separate English/Chinese font customization for UI, Workspace, and Code, and npm publishing (`@yrt083/dsh-codex-theme`) for built-in updates in DSH.
 
 ## Features
 
@@ -57,7 +57,7 @@ The plugin targets the DSH Web GUI and runs wherever DSH runs — **both macOS a
 - **Installed-font detection**:
   - macOS uses `system_profiler SPFontsDataType -json` (e.g. PingFang SC, SF Mono, Menlo, Monaco);
   - Windows queries the `HKLM` / `HKCU` `Windows NT\CurrentVersion\Fonts` registry (including Segoe UI, Microsoft YaHei / Microsoft YaHei UI, Consolas, Cascadia Mono / Code);
-  - Also includes cross-platform coding fonts such as JetBrains Mono, Fira Code, Maple Mono, 0xProto Nerd Font Mono, and Google Sans Code;
+  - Also includes cross-platform UI/coding fonts such as Inter, JetBrains Mono, Fira Code, Maple Mono / Maple Mono NF CN, Sarasa Mono SC, 0xProto Nerd Font Mono, and Google Sans Code;
   - Successful detections are cached for 10 minutes; transient failures are not cached so subsequent requests retry. Failed or empty detection and unsupported platforms fall back to showing all candidates;
 - **Rendering & scaling**: DSH's `ui-layout` presents the merged `theme.overrideTokens` snapshot; the plugin no longer writes body theme styles directly. Sidebar scaling selectors are verified against `0.2.2-rc.5`; if CSS Module hashes change in other DSH versions, only sidebar font scaling is affected, not theme colors or content/code typography.
 

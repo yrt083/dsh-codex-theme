@@ -1,6 +1,6 @@
 {
   "id": "dsh-external/dsh-codex-theme",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "main": "./lib/index.js",
   "description": "适配 DSH 0.2.2-rc.5 的 Codex 主题外观插件：浅/深色预设、UI/工作区/代码字体设置、Windows/macOS 字体检测，设置持久化到当前 profile。",
   "engines": {
